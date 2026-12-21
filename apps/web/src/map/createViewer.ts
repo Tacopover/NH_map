@@ -1,4 +1,4 @@
-import { Cartesian3, Cesium3DTileset, Color, Viewer } from 'cesium'
+import { Cartesian3, Cesium3DTileStyle, Cesium3DTileset, Color, Viewer } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { clampCameraToProvince, flyHome } from './cameraControls'
 import {
@@ -17,6 +17,8 @@ export interface MapHandles {
   /** The PDOK 3D tilesets, e.g. to clip them under our own models. */
   pdok: { buildings: Cesium3DTileset; surfaces: Cesium3DTileset }
   setBaseLayer: (layer: BaseLayer) => void
+  /** Make the ground (terrain and PDOK ground surfaces) see-through, e.g. to look at basements. */
+  setGroundSeeThrough: (on: boolean) => void
   /** Put the camera at lon/lat/height (m, ellipsoidal) looking north with the given pitch. */
   viewFrom: (lon: number, lat: number, height: number, pitchDeg?: number) => void
   /** Called with true while terrain or tiles are still loading, false when done. */
@@ -46,6 +48,9 @@ export async function createViewer(container: HTMLElement): Promise<MapHandles> 
   })
   const { scene } = viewer
   scene.postProcessStages.fxaa.enabled = true
+  // A plain light sky instead of black space with stars (also skips loading the star textures).
+  if (scene.skyBox) scene.skyBox.show = false
+  scene.backgroundColor = Color.fromCssColorString('#e6edf3')
   scene.globe.baseColor = Color.fromCssColorString('#dfe3e6')
   scene.globe.depthTestAgainstTerrain = true
   scene.globe.maximumScreenSpaceError = 2
@@ -80,6 +85,16 @@ export async function createViewer(container: HTMLElement): Promise<MapHandles> 
     setBaseLayer(layer) {
       aerial.show = layer === 'aerial'
       surfaces.show = layer === 'map'
+      scene.requestRender()
+    },
+    setGroundSeeThrough(on) {
+      const { translucency } = scene.globe
+      translucency.enabled = on
+      translucency.frontFaceAlpha = 0.35
+      translucency.backFaceAlpha = 0.35
+      // Seen through the ground, the globe's underside is black by default; use a light grey.
+      scene.globe.undergroundColor = on ? Color.fromCssColorString('#c9d1d9') : Color.BLACK
+      surfaces.style = on ? new Cesium3DTileStyle({ color: 'color("white", 0.35)' }) : undefined
       scene.requestRender()
     },
     viewFrom(lon, lat, height, pitchDeg = -35) {

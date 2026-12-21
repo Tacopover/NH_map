@@ -145,6 +145,7 @@ A **← Back to overview** button returns to the province view.
 - Clicking a building on the map shows the info popup: name, address (PDOK reverse geocoding), files/disciplines, number of storeys, element count, gross floor area when `Qto_*` is present.
 - "Zoom in": the camera flies close, the full LOD streams in, and clicking an element highlights it and shows its properties in the side panel (via the GlobalId lookup). Toggles per file/discipline.
 - A "See-through ground" toggle in Inspect mode (globe translucency) to look at basements.
+- *Done; see [interaction.md](interaction.md). Differences: "Open in viewer" is in place but disabled until Phase 5. "Back to overview" returns to the building's info card rather than the province view (the Home button does that). Pins also merge into count badges when they overlap.*
 - "Open in viewer" button → detail viewer route.
 
 ### Phase 5 — Detail viewer

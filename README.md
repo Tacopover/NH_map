@@ -2,7 +2,7 @@
 
 A web platform that shows the province of Noord-Holland as a 3D map, with building models (one or more IFC files each) placed on it.
 
-Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell), Phase 2 (IFC upload and processing), Phase 3 (placement tool). See [docs/pipeline.md](docs/pipeline.md) for how IFC files are processed and [docs/placement.md](docs/placement.md) for placing them. See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
+Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell), Phase 2 (IFC upload and processing), Phase 3 (placement tool), Phase 4 (info card and inspect mode). See [docs/pipeline.md](docs/pipeline.md) for how IFC files are processed, [docs/placement.md](docs/placement.md) for placing them and [docs/interaction.md](docs/interaction.md) for finding and inspecting them. See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
 
 ## Layout
 
@@ -55,7 +55,7 @@ Open http://localhost:5173.
 
 Click **Add building**, drop one or more IFC files, and choose a new or existing building. Each file is processed in the background (properties, geometry, map tiles, viewer file). Georeferenced files land on the map by themselves; others are marked "needs placement" and can be placed by hand.
 
-To move a building, select it in the list or on the map and click **Move / place**. Drag it, turn it, or type RD coordinates; see [docs/placement.md](docs/placement.md).
+Select a building in the list or on the map to open its info card. **Zoom in** shows its files and the properties of any element you click; see [docs/interaction.md](docs/interaction.md). To move a building, click **Move / place**. Drag it, turn it, or type RD coordinates; see [docs/placement.md](docs/placement.md).
 
 For debugging, one file can also be converted on the command line:
 

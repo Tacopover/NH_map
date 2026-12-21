@@ -33,3 +33,29 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     return { id: d.id, label: d.weergavenaam, type: d.type, lon, lat }
   })
 }
+
+export interface NearestAddress {
+  label: string
+  /** Distance (m) from the point to the address. */
+  distance: number
+}
+
+const reverseCache = new Map<string, Promise<NearestAddress | null>>()
+
+/** Nearest address to a point (PDOK reverse geocoding), cached per ~10 m. */
+export function nearestAddress(lon: number, lat: number): Promise<NearestAddress | null> {
+  const key = `${lon.toFixed(4)},${lat.toFixed(4)}`
+  let hit = reverseCache.get(key)
+  if (!hit) {
+    const params = new URLSearchParams({ lon: String(lon), lat: String(lat), type: 'adres', rows: '1', fl: 'weergavenaam,afstand' })
+    hit = fetch(`${BASE}/reverse?${params}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Locatieserver ${r.status}`))))
+      .then((data) => {
+        const doc = data.response.docs[0]
+        return doc ? { label: doc.weergavenaam as string, distance: Number(doc.afstand) } : null
+      })
+    hit.catch(() => reverseCache.delete(key))
+    reverseCache.set(key, hit)
+  }
+  return hit
+}

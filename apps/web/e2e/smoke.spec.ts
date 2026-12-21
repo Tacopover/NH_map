@@ -37,8 +37,21 @@ test('base layer toggle switches to aerial', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Aerial' })).toHaveAttribute('aria-checked', 'true')
 })
 
-test('uploading a georeferenced IFC puts the building on the map', async ({ page }) => {
+test('uploading a georeferenced IFC puts the building on the map', async ({ page, request }) => {
   test.setTimeout(180_000)
+  const before = new Set((await (await request.get('/api/buildings')).json()).map((b: { id: string }) => b.id))
+  try {
+    await uploadAndGoTo(page)
+  } finally {
+    // Remove the building this test made, so runs don't pile up copies. Other tests
+    // running alongside use their own names.
+    for (const b of (await (await request.get('/api/buildings')).json()) as { id: string; name: string }[]) {
+      if (!before.has(b.id) && b.name === 'Testgebouw Museumplein') await request.delete(`/api/buildings/${b.id}`)
+    }
+  }
+})
+
+async function uploadAndGoTo(page: import('@playwright/test').Page) {
   await page.goto('/')
   await page.waitForFunction(() => 'nhMap' in window, null, { timeout: 60_000 })
   await page.getByRole('button', { name: 'Add building' }).first().click()
@@ -59,4 +72,4 @@ test('uploading a georeferenced IFC puts the building on the map', async ({ page
   })
   expect(Math.abs(lon - 4.8805)).toBeLessThan(0.01)
   expect(Math.abs(lat - 52.3577)).toBeLessThan(0.01)
-})
+}

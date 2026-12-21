@@ -1,13 +1,24 @@
 import {
   BoundingSphere,
+  Cartesian2,
   Cartesian3,
   Cesium3DTileset,
   Cesium3DTileStyle,
   ClippingPolygon,
   ClippingPolygonCollection,
+  Color,
+  ConstantPositionProperty,
+  ConstantProperty,
+  CustomDataSource,
+  DistanceDisplayCondition,
+  Entity,
   HeadingPitchRange,
+  HorizontalOrigin,
+  LabelStyle,
   Math as CesiumMath,
   Matrix4,
+  NearFarScalar,
+  VerticalOrigin,
   Viewer,
 } from 'cesium'
 import type { BuildingSummary, Offset } from '../api'
@@ -22,6 +33,8 @@ interface Entry {
   url: string
   matrix: Matrix4
   translucent: boolean
+  /** Key of the style now on the tileset, to only swap styles when something changed. */
+  styleKey?: string
   tileset?: Cesium3DTileset
   removed?: boolean
 }
@@ -49,7 +62,28 @@ interface Placed {
 /** Margin (m) around a model's outline when cutting away the PDOK building under it. */
 const CLIP_MARGIN = 1
 
-const TRANSLUCENT = new Cesium3DTileStyle({ color: 'color("white", 0.55)' })
+/** Beyond this camera distance (m) a building shows as a pin instead of a model. */
+export const PIN_DISTANCE = 1500
+/** Models are not drawn at all beyond this distance (m): too small to see, costly in numbers. */
+const MODEL_FAR = 4000
+/** Screen-space error for inspected buildings: low enough that the full model always loads. */
+const INSPECT_SSE = 2
+
+const ACCENT = '#1f6feb'
+const HOVER_TINT = '#a9c8ff'
+
+/** Tile style for one tileset: see-through, hover tint and/or one highlighted element. */
+function styleFor(translucent: boolean, hovered: boolean, elementId: string | undefined): [string, Cesium3DTileStyle | undefined] {
+  const base = translucent ? 'color("white", 0.55)' : hovered ? `color("${HOVER_TINT}")` : undefined
+  if (!elementId) return [base ?? '', base ? new Cesium3DTileStyle({ color: base }) : undefined]
+  // GlobalIds only hold [0-9A-Za-z_$], so they are safe inside a quoted expression.
+  const id = elementId.replace(/[^0-9A-Za-z_$]/g, '')
+  const conditions: [string, string][] = [
+    [`\${globalId} === '${id}'`, `color("${ACCENT}")`],
+    ['true', base ?? 'color("white")'],
+  ]
+  return [`${base}|${id}`, new Cesium3DTileStyle({ color: { conditions } })]
+}
 
 /**
  * Keeps the IFC tilesets on the map in step with the building list: loads new ones,
@@ -68,10 +102,92 @@ export class BuildingsLayer {
    */
   private readonly clips = new ClippingPolygonCollection()
   private clipScheduled = false
+  private readonly pins = new CustomDataSource('building-pins')
+  private hovered?: string
+  private inspected?: string
+  private element?: { modelId: string; globalId: string }
+  private hiddenFiles = new Set<string>()
 
   constructor(viewer: Viewer, pdok: { buildings: Cesium3DTileset }) {
     this.viewer = viewer
     pdok.buildings.clippingPolygons = this.clips
+    // Pins for far-away buildings; overlapping pins merge into one with a count.
+    this.pins.clustering.enabled = true
+    this.pins.clustering.pixelRange = 30
+    this.pins.clustering.minimumClusterSize = 2
+    this.pins.clustering.clusterEvent.addEventListener((ids: Entity[], cluster) => {
+      // A label with a coloured background reads as a badge with the count.
+      cluster.billboard.show = false
+      cluster.point.show = false
+      cluster.label.show = true
+      cluster.label.text = ` ${ids.length} `
+      cluster.label.font = 'bold 14px system-ui, sans-serif'
+      cluster.label.fillColor = Color.WHITE
+      cluster.label.style = LabelStyle.FILL
+      cluster.label.showBackground = true
+      cluster.label.backgroundColor = Color.fromCssColorString(ACCENT)
+      cluster.label.backgroundPadding = new Cartesian2(8, 5)
+      cluster.label.horizontalOrigin = HorizontalOrigin.CENTER
+      cluster.label.verticalOrigin = VerticalOrigin.CENTER
+      cluster.label.pixelOffset = new Cartesian2(0, 0)
+      cluster.label.disableDepthTestDistance = Number.POSITIVE_INFINITY
+    })
+    viewer.dataSources.add(this.pins)
+    // Skip drawing far-away models; decided each frame, before the tilesets update.
+    viewer.scene.preUpdate.addEventListener(() => this.cullByDistance())
+  }
+
+  /** Tint a building (e.g. while its row in the list is hovered). */
+  setHovered(buildingId: string | undefined): void {
+    if (buildingId === this.hovered) return
+    this.hovered = buildingId
+    this.update()
+  }
+
+  /** Inspect mode: always load the full model of this building and never hide it. */
+  setInspected(buildingId: string | undefined): void {
+    this.inspected = buildingId
+    this.element = undefined
+    this.hiddenFiles.clear()
+    for (const e of this.entries.values()) {
+      if (e.tileset) e.tileset.maximumScreenSpaceError = this.mse(e)
+    }
+    this.update()
+  }
+
+  /** Highlight one element (by GlobalId) in the accent colour, or clear the highlight. */
+  setHighlightedElement(element: { modelId: string; globalId: string } | undefined): void {
+    this.element = element
+    this.update()
+  }
+
+  setFileVisible(modelId: string, visible: boolean): void {
+    if (visible) this.hiddenFiles.delete(modelId)
+    else this.hiddenFiles.add(modelId)
+    this.viewer.scene.requestRender()
+  }
+
+  isFileVisible(modelId: string): boolean {
+    return !this.hiddenFiles.has(modelId)
+  }
+
+  private mse(e: Entry): number {
+    return e.buildingId === this.inspected ? INSPECT_SSE : lowEndTilesetOptions().maximumScreenSpaceError ?? 16
+  }
+
+  private cullByDistance(): void {
+    const camera = this.viewer.camera.positionWC
+    for (const e of this.entries.values()) {
+      const ts = e.tileset
+      if (!ts) continue
+      if (this.hiddenFiles.has(e.modelId)) {
+        ts.show = false
+        continue
+      }
+      const near = e.buildingId === this.inspected || e.buildingId === this.preview?.buildingId
+      const sphere = ts.boundingSphere
+      ts.show = near || Cartesian3.distance(camera, sphere.center) - sphere.radius < MODEL_FAR
+    }
   }
 
   sync(buildings: BuildingSummary[]): void {
@@ -149,11 +265,10 @@ export class BuildingsLayer {
         entry.matrix = want.matrix
         if (entry.tileset) entry.tileset.modelMatrix = want.matrix
       }
-      if (entry.translucent !== want.translucent) {
-        entry.translucent = want.translucent
-        if (entry.tileset) entry.tileset.style = want.translucent ? TRANSLUCENT : undefined
-      }
+      entry.translucent = want.translucent
+      this.applyStyle(entry)
     }
+    this.updatePins()
     this.scheduleClipping()
     this.viewer.scene.requestRender()
   }
@@ -169,13 +284,99 @@ export class BuildingsLayer {
       .then((tileset) => {
         if (entry.removed) return tileset.destroy()
         tileset.modelMatrix = entry.matrix
-        if (entry.translucent) tileset.style = TRANSLUCENT
+        tileset.maximumScreenSpaceError = this.mse(entry)
         entry.tileset = tileset
+        this.applyStyle(entry)
         this.byTileset.set(tileset, entry)
         this.viewer.scene.primitives.add(tileset)
         this.viewer.scene.requestRender()
       })
       .catch((e) => console.error(`Could not load ${want.url}`, e))
+  }
+
+  private applyStyle(entry: Entry): void {
+    if (!entry.tileset) return
+    const element = this.element?.modelId === entry.modelId ? this.element.globalId : undefined
+    const hovered = this.hovered === entry.buildingId && this.inspected !== entry.buildingId
+    const [key, style] = styleFor(entry.translucent, hovered, element)
+    if (key === entry.styleKey) return
+    entry.styleKey = key
+    entry.tileset.style = style
+  }
+
+  /** One pin per placed building, shown only when the camera is far away. */
+  private updatePins(): void {
+    const wanted = new Set<string>()
+    for (const b of this.buildings) {
+      const placed = this.placed(b.id)
+      if (!placed) continue
+      const id = `pin:${b.id}`
+      wanted.add(id)
+      const [lon, lat] = rdToWgs84(placed.placement.rdX, placed.placement.rdY)
+      const position = Cartesian3.fromDegrees(lon, lat, placed.placement.napZ + placed.geoidOffset + 15)
+      const hovered = this.hovered === b.id
+      const existing = this.pins.entities.getById(id)
+      const color = Color.fromCssColorString(hovered ? '#0b4fbf' : ACCENT)
+      if (existing) {
+        existing.position = new ConstantPositionProperty(position)
+        existing.label!.text = new ConstantProperty(b.name)
+        existing.point!.color = new ConstantProperty(color)
+        continue
+      }
+      const far = new DistanceDisplayCondition(PIN_DISTANCE, Number.POSITIVE_INFINITY)
+      this.pins.entities.add({
+        id,
+        position,
+        properties: { buildingId: b.id },
+        point: {
+          pixelSize: 12,
+          color,
+          outlineColor: Color.WHITE,
+          outlineWidth: 2,
+          distanceDisplayCondition: far,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+        label: {
+          text: b.name,
+          font: '600 13px system-ui, sans-serif',
+          fillColor: Color.fromCssColorString('#1c2128'),
+          outlineColor: Color.WHITE,
+          outlineWidth: 3,
+          style: LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: VerticalOrigin.BOTTOM,
+          pixelOffset: new Cartesian2(0, -10),
+          distanceDisplayCondition: new DistanceDisplayCondition(PIN_DISTANCE, 30_000),
+          translucencyByDistance: new NearFarScalar(20_000, 1, 30_000, 0),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+      })
+    }
+    for (const e of [...this.pins.entities.values]) {
+      if (!wanted.has(e.id)) this.pins.entities.remove(e)
+    }
+  }
+
+  /** Building ids behind a picked pin: one, or several for a group of pins. */
+  pinBuildings(picked: unknown): string[] {
+    const id = (picked as { id?: unknown } | undefined)?.id
+    const entities = Array.isArray(id) ? id : [id]
+    return entities
+      .filter((e): e is Entity => e instanceof Entity && e.id.startsWith('pin:'))
+      .map((e) => e.id.slice(4))
+  }
+
+  /** Fly to where a group of buildings is, close enough for their pins to separate. */
+  flyToGroup(buildingIds: string[]): void {
+    const centres = buildingIds
+      .map((id) => this.placed(id)?.placement)
+      .filter((p): p is Placement => !!p)
+      .map((p) => Cartesian3.fromDegrees(...rdToWgs84(p.rdX, p.rdY)))
+    if (!centres.length) return
+    const sphere = BoundingSphere.fromPoints(centres)
+    this.viewer.camera.flyToBoundingSphere(sphere, {
+      offset: new HeadingPitchRange(0, CesiumMath.toRadians(-50), Math.max(sphere.radius * 4, PIN_DISTANCE * 0.8)),
+      duration: 1.8,
+    })
   }
 
   private remove(modelId: string): void {
@@ -224,13 +425,17 @@ export class BuildingsLayer {
     return spheres.length ? BoundingSphere.fromBoundingSpheres(spheres) : undefined
   }
 
-  /** Oblique view of a whole building. Returns false if it isn't on the map (yet). */
-  flyTo(buildingId: string): boolean {
+  /**
+   * Oblique view of a whole building; `close` comes in nearer, for inspecting.
+   * Returns false if it isn't on the map (yet).
+   */
+  flyTo(buildingId: string, close = false): boolean {
     const sphere = this.boundingSphere(buildingId)
     if (!sphere) return false
+    const range = close ? Math.max(sphere.radius * 2.2, 35) : Math.max(sphere.radius * 3.5, 60)
     this.viewer.camera.flyToBoundingSphere(sphere, {
-      offset: new HeadingPitchRange(CesiumMath.toRadians(20), CesiumMath.toRadians(-30), Math.max(sphere.radius * 3.5, 60)),
-      duration: 1.8,
+      offset: new HeadingPitchRange(CesiumMath.toRadians(20), CesiumMath.toRadians(close ? -25 : -30), range),
+      duration: close ? 1.2 : 1.8,
     })
     return true
   }

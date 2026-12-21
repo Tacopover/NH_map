@@ -11,6 +11,8 @@
   --gap: 12px;
   --top-bar-height: 52px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Some system fonts turn "2x3" into "2×3"; file names must show as typed. */
+  font-feature-settings: 'calt' 0;
   font-size: 14px;
   color: var(--text);
 }
@@ -648,4 +650,198 @@ input {
 .field .text-input {
   width: 100%;
   box-sizing: border-box;
+}
+
+/* ---------- info card ---------- */
+.side-panel .panel-header {
+  align-items: flex-start;
+  gap: 8px;
+}
+.header-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.text-input.rename {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.address {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.facts div {
+  padding: 8px;
+  border-radius: 8px;
+  background: #f6f8fa;
+}
+.facts dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.section-title {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.file-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.file-list .file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-list.toggles label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+.file-list.toggles .chips {
+  padding-left: 24px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.chip-error {
+  background: #fde8e7;
+  color: #b3261e;
+}
+.button-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.button-row > button {
+  justify-content: center;
+}
+
+/* ---------- inspect panel ---------- */
+.inspect-panel {
+  width: 340px;
+  max-height: calc(100% - var(--top-bar-height) - 60px);
+}
+.link-button.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  margin: 0 0 8px -4px;
+}
+.inspect-panel .building-title {
+  margin: 0;
+  font-size: 15px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  margin-bottom: -1px;
+}
+.tab.selected {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.props {
+  display: grid;
+  grid-template-columns: minmax(90px, 40%) 1fr;
+  margin: 4px 0;
+  font-size: 12px;
+}
+.props div {
+  display: contents;
+}
+.props dt,
+.props dd {
+  padding: 3px 0;
+  border-bottom: 1px solid #eef1f4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.props dt {
+  color: var(--muted);
+  padding-right: 8px;
+}
+.props dd {
+  margin: 0;
+}
+.props.main {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.global-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.global-id code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.global-id .icon-button {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.property-view details {
+  margin-top: 6px;
+}
+.property-view summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 4px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty-props {
+  padding: 16px 0;
+  text-align: center;
+}
+.inspect-panel .hint {
+  margin: 12px 0 0;
 }
