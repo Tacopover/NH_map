@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# runtime data: uploads, converted tiles, database
+/data/
+# spike output converted from third-party sample IFCs
+apps/web/public/spike/
+*.ifc
+.DS_Store

@@ -1,0 +1,66 @@
+"""Convert one IFC file to a map tileset.
+
+Usage: python -m app.pipeline.convert model.ifc out_dir [--origin x y z]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+
+import ifcopenshell
+import numpy as np
+
+from .geometry import bounds, iter_element_meshes
+from .glb import write_glb
+from .lod import shell_global_ids
+from .tileset import write_tileset
+
+
+def convert_to_tiles(ifc_path: str, out_dir: str, origin: np.ndarray | None = None) -> dict:
+    """Write shell.glb, full.glb and tileset.json to out_dir.
+
+    `origin` is the point in IFC world coordinates that becomes (0,0,0) of the tileset.
+    Files of the same building should share it so they stay aligned; when omitted the
+    centre of the model's footprint at its lowest point is used.
+    """
+    t0 = time.time()
+    os.makedirs(out_dir, exist_ok=True)
+    ifc = ifcopenshell.open(ifc_path)
+    meshes = list(iter_element_meshes(ifc))
+    if not meshes:
+        raise ValueError("IFC file contains no 3D geometry")
+    lo, hi = bounds(meshes)
+    if origin is None:
+        origin = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    shell_ids = shell_global_ids(ifc)
+    shell = [m for m in meshes if m.global_id in shell_ids]
+
+    full_stats = write_glb(meshes, origin, os.path.join(out_dir, "full.glb"))
+    shell_stats = write_glb(shell, origin, os.path.join(out_dir, "shell.glb")) if shell else None
+    write_tileset(os.path.join(out_dir, "tileset.json"), lo - origin, hi - origin,
+                  "shell.glb" if shell else None, "full.glb")
+    return {
+        "origin": origin.tolist(),
+        "bounds_local": [(lo - origin).tolist(), (hi - origin).tolist()],
+        "elements": len(meshes),
+        "shell_elements": len(shell),
+        "full": full_stats,
+        "shell": shell_stats,
+        "seconds": round(time.time() - t0, 2),
+    }
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("ifc")
+    p.add_argument("out_dir")
+    p.add_argument("--origin", nargs=3, type=float)
+    a = p.parse_args()
+    origin = np.array(a.origin) if a.origin else None
+    print(json.dumps(convert_to_tiles(a.ifc, a.out_dir, origin), indent=1))
+
+
+if __name__ == "__main__":
+    main()
