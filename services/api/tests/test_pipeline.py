@@ -3,43 +3,12 @@ import json
 import struct
 
 import ifcopenshell
-import ifcopenshell.api
 import numpy as np
 import pytest
 
 from app.pipeline.convert import convert_to_tiles
 from app.pipeline.lod import shell_global_ids
-
-
-def _make_ifc(path):
-    f = ifcopenshell.file(schema="IFC4")
-    project = ifcopenshell.api.run("root.create_entity", f, ifc_class="IfcProject", name="Test project")
-    ifcopenshell.api.run("unit.assign_unit", f)
-    ctx = ifcopenshell.api.run("context.add_context", f, context_type="Model")
-    body = ifcopenshell.api.run("context.add_context", f, context_type="Model", context_identifier="Body",
-                                target_view="MODEL_VIEW", parent=ctx)
-    site = ifcopenshell.api.run("root.create_entity", f, ifc_class="IfcSite")
-    building = ifcopenshell.api.run("root.create_entity", f, ifc_class="IfcBuilding")
-    storey = ifcopenshell.api.run("root.create_entity", f, ifc_class="IfcBuildingStorey")
-    ifcopenshell.api.run("aggregate.assign_object", f, relating_object=project, products=[site])
-    ifcopenshell.api.run("aggregate.assign_object", f, relating_object=site, products=[building])
-    ifcopenshell.api.run("aggregate.assign_object", f, relating_object=building, products=[storey])
-
-    def wall(name, x, external):
-        w = ifcopenshell.api.run("root.create_entity", f, ifc_class="IfcWall", name=name)
-        rep = ifcopenshell.api.run("geometry.add_wall_representation", f, context=body, length=5, height=3, thickness=0.2)
-        ifcopenshell.api.run("geometry.assign_representation", f, product=w, representation=rep)
-        m = np.eye(4); m[0, 3] = x
-        ifcopenshell.api.run("geometry.edit_object_placement", f, product=w, matrix=m)
-        ifcopenshell.api.run("spatial.assign_container", f, relating_structure=storey, products=[w])
-        pset = ifcopenshell.api.run("pset.add_pset", f, product=w, name="Pset_WallCommon")
-        ifcopenshell.api.run("pset.edit_pset", f, pset=pset, properties={"IsExternal": external})
-        return w
-
-    outer = wall("outer", 0, True)
-    inner = wall("inner", 10, False)
-    f.write(str(path))
-    return outer.GlobalId, inner.GlobalId
+from tests.ifc_factory import make_ifc
 
 
 def _read_glb_json(path):
@@ -52,7 +21,7 @@ def _read_glb_json(path):
 @pytest.fixture
 def sample(tmp_path):
     path = tmp_path / "walls.ifc"
-    ids = _make_ifc(path)
+    ids = make_ifc(path)
     return path, ids
 
 

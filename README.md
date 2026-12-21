@@ -2,7 +2,7 @@
 
 A web platform that shows the province of Noord-Holland as a 3D map, with building models (one or more IFC files each) placed on it.
 
-Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell). See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
+Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell), Phase 2 (IFC upload and processing). See [docs/pipeline.md](docs/pipeline.md) for how IFC files are processed. See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
 
 ## Layout
 
@@ -10,12 +10,25 @@ Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map 
 |---|---|
 | `apps/web` | Frontend: Vite + React + TypeScript, CesiumJS map |
 | `services/api` | Backend: FastAPI, IFC pipeline (IfcOpenShell) |
-| `tools/data` | One-off scripts that prepare static data (province outline) |
+| `tools/data` | Scripts that prepare data (province outline, Dutch transformation grids) |
+| `tools/frag` | IFC → That Open Fragments converter (Node), called by the API |
 | `docs` | Plan, spike results, backlog |
 
 ## Running locally
 
 Requirements: Node 20+, Python 3.11+.
+
+One-time setup:
+
+```bash
+tools/data/fetch_proj_grids.sh
+```
+
+```bash
+cd tools/frag && npm install
+```
+
+The grids give exact NAP heights (RDNAPTRANS 2018); without them the API falls back to an approximate height offset. The Fragments converter is needed for the detail viewer files.
 
 Backend:
 
@@ -25,6 +38,8 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
+
+Uploaded files, converted tiles and the SQLite database go to `data/` (override with `NH_DATA_DIR`).
 
 Frontend (in a second terminal):
 
@@ -36,24 +51,26 @@ npm run dev
 
 Open http://localhost:5173.
 
-## Converting an IFC file by hand
+## Adding buildings
 
-Until the upload flow exists (Phase 2), a model can be converted on the command line:
+Click **Add building**, drop one or more IFC files, and choose a new or existing building. Each file is processed in the background (properties, geometry, map tiles, viewer file). Georeferenced files land on the map by themselves; others are marked "needs placement" until the placement tool (Phase 3) exists.
+
+For debugging, one file can also be converted on the command line:
 
 ```bash
 cd services/api
-python -m app.pipeline.convert path/to/model.ifc ../../apps/web/public/spike/my-model
+python -m app.pipeline.convert path/to/model.ifc /tmp/out
 ```
-
-This writes `tileset.json`, `shell.glb` (outer shell, shown from a distance) and `full.glb` (all elements, loaded when the camera is close).
 
 ## Tests
 
 ```bash
 cd services/api && pytest
 cd apps/web && npm test        # unit tests (vitest)
-cd apps/web && npm run e2e     # browser smoke tests (Playwright; needs access to PDOK)
+cd apps/web && PYTHON=.venv/bin/python npm run e2e
 ```
+
+The last command runs the browser tests (Playwright). It starts the dev server and an API with a temporary data folder (`PYTHON` is resolved from `services/api`), and needs access to PDOK.
 
 ## Data sources
 

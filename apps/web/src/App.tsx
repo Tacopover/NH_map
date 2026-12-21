@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { BuildingDetail, BuildingSummary } from './api'
 import { BuildingList } from './buildings/BuildingList'
-import type { BuildingSummary } from './buildings/types'
+import { UploadDialog } from './buildings/UploadDialog'
+import { useBuildings } from './buildings/useBuildings'
 import type { PlaceResult } from './geo/locatieserver'
+import { BuildingsLayer } from './map/buildingsLayer'
 import { flyToPoint } from './map/cameraControls'
 import type { BaseLayer, MapHandles } from './map/createViewer'
 import { MapControls } from './map/MapControls'
@@ -17,14 +20,17 @@ function MapApp() {
   const [map, setMap] = useState<MapHandles>()
   const [baseLayer, setBaseLayer] = useState<BaseLayer>('map')
   const [loading, setLoading] = useState(true)
-  // Filled from the API in Phase 2.
-  const [buildings] = useState<BuildingSummary[]>([])
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState<string>()
+  const layer = useRef<BuildingsLayer>(undefined)
+
+  const reportApiError = useCallback(() => toast(t.errors.apiUnavailable, 'error'), [toast])
+  const { buildings, refresh } = useBuildings(reportApiError)
 
   const onReady = useCallback((handles: MapHandles) => {
+    layer.current = new BuildingsLayer(handles.viewer)
+    ;(window as unknown as { nhBuildings: BuildingsLayer }).nhBuildings = layer.current
     setMap(handles)
-    if (new URLSearchParams(location.search).has('spike')) {
-      import('./spike').then((m) => m.runSpike(handles))
-    }
   }, [])
   const onError = useCallback(
     (e: unknown) => {
@@ -45,14 +51,22 @@ function MapApp() {
     }
   }, [map, toast])
 
-  const changeBaseLayer = (layer: BaseLayer) => {
-    setBaseLayer(layer)
-    map?.setBaseLayer(layer)
+  // Keep the models on the map in step with the list.
+  useEffect(() => {
+    if (map) layer.current?.sync(buildings)
+  }, [map, buildings])
+
+  const changeBaseLayer = (next: BaseLayer) => {
+    setBaseLayer(next)
+    map?.setBaseLayer(next)
   }
   const goToPlace = (place: PlaceResult) => {
     if (map) flyToPoint(map.viewer, place.lon, place.lat, place.type === 'adres' ? 250 : 1500)
   }
-  const addBuilding = () => toast(t.addBuildingSoon)
+  const goToBuilding = (b: Pick<BuildingSummary, 'id'>) => {
+    setSelectedId(b.id)
+    if (!layer.current?.flyTo(b.id)) toast(t.notOnMapYet)
+  }
 
   return (
     <div className="app">
@@ -62,15 +76,28 @@ function MapApp() {
         baseLayer={baseLayer}
         onBaseLayerChange={changeBaseLayer}
         onPlaceSelect={goToPlace}
-        onAddBuilding={addBuilding}
+        onAddBuilding={() => setUploadOpen(true)}
       />
       <BuildingList
         buildings={buildings}
-        onSelect={() => undefined}
+        selectedId={selectedId}
+        onSelect={goToBuilding}
         onHover={() => undefined}
-        onAddBuilding={addBuilding}
+        onAddBuilding={() => setUploadOpen(true)}
       />
       {map && <MapControls map={map} />}
+      {uploadOpen && (
+        <UploadDialog
+          buildings={buildings}
+          onClose={() => setUploadOpen(false)}
+          onChanged={refresh}
+          onGoTo={(b: BuildingDetail) => {
+            setUploadOpen(false)
+            // The list may not have the finished files yet; refresh, then fly.
+            refresh().then(() => setTimeout(() => goToBuilding(b), 300))
+          }}
+        />
+      )}
     </div>
   )
 }

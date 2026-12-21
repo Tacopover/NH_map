@@ -14,9 +14,17 @@ export default defineConfig({
       executablePath: process.env.CHROMIUM_PATH || undefined,
     },
   },
-  webServer: {
-    command: 'npm run dev -- --port 5173 --strictPort',
-    url: 'http://localhost:5173',
-    reuseExistingServer: true,
-  },
+  webServer: [
+    {
+      command: 'npm run dev -- --port 5173 --strictPort',
+      url: 'http://localhost:5173',
+      reuseExistingServer: true,
+    },
+    {
+      // API with its own throw-away data folder; PYTHON can point at a virtualenv.
+      command: `cd ../../services/api && NH_DATA_DIR=$(mktemp -d) \${PYTHON:-python} -m uvicorn app.main:app --port 8000`,
+      url: 'http://localhost:8000/api/health',
+      reuseExistingServer: true,
+    },
+  ],
 })

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 // Needs network access to PDOK (api.pdok.nl, service.pdok.nl).
 
 test('map loads with the UI shell and no errors', async ({ page }) => {
+  await page.route('**/api/buildings', (route) => route.fulfill({ json: [] }))
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
@@ -34,4 +35,28 @@ test('base layer toggle switches to aerial', async ({ page }) => {
   await page.waitForFunction(() => 'nhMap' in window, null, { timeout: 60_000 })
   await page.getByRole('radio', { name: 'Aerial' }).click()
   await expect(page.getByRole('radio', { name: 'Aerial' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('uploading a georeferenced IFC puts the building on the map', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto('/')
+  await page.waitForFunction(() => 'nhMap' in window, null, { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Add building' }).first().click()
+  await page.locator('.dialog input[type=file]').setInputFiles('e2e/fixtures/Testgebouw_ARCH.ifc')
+  await page.getByRole('button', { name: 'Upload 1 file' }).click()
+  const row = page.locator('.file-row')
+  await expect(row).toContainText('Ready', { timeout: 120_000 })
+  await expect(row).toContainText('Georeferenced (IfcMapConversion)')
+  await expect(row).toContainText('Architecture')
+  await expect(page.locator('#upload-title')).toHaveText('Testgebouw Museumplein')
+  await page.getByRole('button', { name: 'Go to building' }).click()
+  await expect(page.locator('.building-list .row.selected')).toContainText('Testgebouw Museumplein')
+  // The camera flies to Museumplein
+  await page.waitForTimeout(4000)
+  const [lon, lat] = await page.evaluate(() => {
+    const c = (window as never as { nhMap: { viewer: { camera: { positionCartographic: { longitude: number; latitude: number } } } } }).nhMap.viewer.camera.positionCartographic
+    return [(c.longitude * 180) / Math.PI, (c.latitude * 180) / Math.PI]
+  })
+  expect(Math.abs(lon - 4.8805)).toBeLessThan(0.01)
+  expect(Math.abs(lat - 52.3577)).toBeLessThan(0.01)
 })
