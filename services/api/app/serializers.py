@@ -73,6 +73,8 @@ def model_layer(m: IfcModel) -> dict:
         "discipline": m.discipline,
         "tilesetUrl": f"{config.model_files_url(m.id)}/tileset.json" if done else None,
         "offset": {"x": m.offset_x, "y": m.offset_y, "z": m.offset_z, "rotationDeg": m.offset_rotation_deg},
+        # Outline seen from above (metres around the building origin), to clip PDOK buildings.
+        "footprint": json.loads(m.footprint_json) if done and m.footprint_json else None,
     }
 
 

@@ -64,7 +64,8 @@ class IfcModel(SQLModel, table=True):
     bounds_json: str | None = None  # [[minx,miny,minz],[maxx,maxy,maxz]] around the origin
     processing_seconds: float | None = None
 
-    # Nudge of this file relative to the building (metres / degrees, RD axes).
+    # Nudge of this file relative to the building, in the building's own axes (x along the
+    # building's rotated east axis, y along its north axis), so it turns with the building.
     offset_x: float = 0.0
     offset_y: float = 0.0
     offset_z: float = 0.0

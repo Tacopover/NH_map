@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config, jobs
 from .db import init_db
 from .geo import grids_available
-from .routes import buildings, models
+from .routes import buildings, geo, models
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("nh")
@@ -31,6 +31,7 @@ app = FastAPI(title="NH Map API", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(buildings.router)
 app.include_router(models.router)
+app.include_router(geo.router)
 
 
 @app.get("/api/health")

@@ -216,7 +216,7 @@ export function UploadDialog({ buildings, initialBuildingId, onClose, onChanged,
                 {t.upload.close}
               </button>
               <button className="primary-button" disabled={!finished} onClick={() => onGoTo(building)}>
-                {t.upload.goTo}
+                {needsPlacement ? t.upload.placeNow : t.upload.goTo}
               </button>
             </>
           )}

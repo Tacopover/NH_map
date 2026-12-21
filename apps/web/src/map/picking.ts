@@ -45,3 +45,21 @@ export function onElementClick(viewer: Viewer, callback: (picked: PickedElement 
   }, ScreenSpaceEventType.LEFT_CLICK)
   return () => handler.destroy()
 }
+
+/**
+ * Click handler that reports which of our buildings was clicked (or null for anything
+ * else). Used to select buildings on the overview map.
+ */
+export function onBuildingClick(
+  viewer: Viewer,
+  lookup: (tileset: Cesium3DTileFeature['tileset']) => { buildingId: string } | undefined,
+  callback: (buildingId: string | null) => void,
+) {
+  const handler = new ScreenSpaceEventHandler(viewer.scene.canvas)
+  handler.setInputAction((event: { position: Cartesian2 }) => {
+    const picked = viewer.scene.pick(event.position)
+    const owner = picked instanceof Cesium3DTileFeature ? lookup(picked.tileset) : undefined
+    callback(owner?.buildingId ?? null)
+  }, ScreenSpaceEventType.LEFT_CLICK)
+  return () => handler.destroy()
+}

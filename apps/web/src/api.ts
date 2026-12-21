@@ -4,6 +4,7 @@ export type BuildingStatus = 'placed' | 'needs_placement' | 'processing' | 'erro
 export type ModelStatus = 'queued' | 'reading' | 'geometry' | 'tiles' | 'viewer' | 'done' | 'error'
 export type PlacementSource = 'map_conversion' | 'rd_coordinates' | 'site_latlon' | 'manual'
 
+/** A file's nudge relative to its building, in the building's own (rotated) axes. */
 export interface Offset {
   x: number
   y: number
@@ -30,6 +31,8 @@ export interface ModelLayer {
   discipline: string | null
   tilesetUrl: string | null
   offset: Offset
+  /** Outline seen from above, metres around the building origin. */
+  footprint: [number, number][] | null
 }
 
 export interface BuildingSummary {
@@ -111,8 +114,16 @@ export const api = {
   listBuildings: () => request<BuildingSummary[]>('GET', '/api/buildings'),
   getBuilding: (id: string) => request<BuildingDetail>('GET', `/api/buildings/${id}`),
   createBuilding: (name?: string) => request<BuildingDetail>('POST', '/api/buildings', { name }),
-  updateBuilding: (id: string, patch: { name?: string; placement?: Omit<BuildingPlacement, 'source' | 'geoidOffset' | 'geoidExact'> }) =>
+  updateBuilding: (
+    id: string,
+    patch: { name?: string; placement?: Omit<BuildingPlacement, 'source' | 'geoidOffset' | 'geoidExact'> & { source?: PlacementSource } },
+  ) =>
     request<BuildingDetail>('PATCH', `/api/buildings/${id}`, patch),
+  updateModel: (id: string, patch: { discipline?: string; offset?: Offset }) =>
+    request<ModelInfo>('PATCH', `/api/models/${id}`, patch),
+  /** NAP -> ellipsoid offset at an RD point (NLGEO2018). */
+  geoid: (rdX: number, rdY: number) =>
+    request<{ geoidOffset: number; geoidExact: boolean }>('GET', `/api/geo/geoid?rdX=${rdX.toFixed(1)}&rdY=${rdY.toFixed(1)}`),
   deleteBuilding: (id: string) => request<void>('DELETE', `/api/buildings/${id}`),
   getElement: (modelId: string, globalId: string) =>
     request<ElementInfo>('GET', `/api/models/${modelId}/elements/${encodeURIComponent(globalId)}`),

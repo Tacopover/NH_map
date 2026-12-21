@@ -138,11 +138,13 @@ A **← Back to overview** button returns to the province view.
 - Every building's tileset gets a `modelMatrix` = ENU frame at the anchor × rotation (including RD grid convergence) × per-model offset.
 - Placement mode: drag over the ground to move, a rotation handle or slider, a height field. The panel shows live RD X, RD Y, NAP Z and rotation; typing values moves the model at once. Save / cancel. "Needs placement" buildings start at the map centre or a clicked point.
 - Clip the PDOK buildings (and terrain, for basements) under the model with a Cesium `ClippingPolygonCollection` from the building footprint (convex hull of the shell, computed on the backend).
+- *Done. Change: only the PDOK buildings are clipped. A hole in the terrain follows the convex outline, not the walls, so it showed empty gaps around the model. Basements become visible with a see-through ground in Inspect mode instead (Phase 4).* See [placement.md](placement.md).
 
 ### Phase 4 — Interaction
 - Building list with search; clicking flies the camera to the building.
 - Clicking a building on the map shows the info popup: name, address (PDOK reverse geocoding), files/disciplines, number of storeys, element count, gross floor area when `Qto_*` is present.
 - "Zoom in": the camera flies close, the full LOD streams in, and clicking an element highlights it and shows its properties in the side panel (via the GlobalId lookup). Toggles per file/discipline.
+- A "See-through ground" toggle in Inspect mode (globe translucency) to look at basements.
 - "Open in viewer" button → detail viewer route.
 
 ### Phase 5 — Detail viewer

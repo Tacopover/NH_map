@@ -14,6 +14,8 @@ export type BaseLayer = 'map' | 'aerial'
 
 export interface MapHandles {
   viewer: Viewer
+  /** The PDOK 3D tilesets, e.g. to clip them under our own models. */
+  pdok: { buildings: Cesium3DTileset; surfaces: Cesium3DTileset }
   setBaseLayer: (layer: BaseLayer) => void
   /** Put the camera at lon/lat/height (m, ellipsoidal) looking north with the given pitch. */
   viewFrom: (lon: number, lat: number, height: number, pitchDeg?: number) => void
@@ -74,6 +76,7 @@ export async function createViewer(container: HTMLElement): Promise<MapHandles> 
 
   return {
     viewer,
+    pdok: { buildings, surfaces },
     setBaseLayer(layer) {
       aerial.show = layer === 'aerial'
       surfaces.show = layer === 'map'

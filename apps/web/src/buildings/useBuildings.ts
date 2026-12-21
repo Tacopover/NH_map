@@ -10,13 +10,16 @@ export function useBuildings(onError: (message: string) => void) {
   const [loaded, setLoaded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const failed = useRef(false)
-  const pollRef = useRef<() => void>(() => undefined)
+  const pollRef = useRef<() => unknown>(() => undefined)
 
-  const refresh = useCallback(async () => {
+  /** Reload the list now; resolves with the new list (or undefined when the API failed). */
+  const refresh = useCallback(async (): Promise<BuildingSummary[] | undefined> => {
     clearTimeout(timer.current)
     let next = SLOW_POLL_MS
+    let result: BuildingSummary[] | undefined
     try {
       const list = await api.listBuildings()
+      result = list
       setBuildings(list)
       setLoaded(true)
       failed.current = false
@@ -27,6 +30,7 @@ export function useBuildings(onError: (message: string) => void) {
       failed.current = true
     }
     timer.current = setTimeout(() => pollRef.current(), next)
+    return result
   }, [onError])
 
   useEffect(() => {

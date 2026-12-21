@@ -119,3 +119,43 @@ def test_delete_building(client, tmp_path):
     b = client.post("/api/buildings", json={}).json()
     assert client.delete(f"/api/buildings/{b['id']}").status_code == 204
     assert client.get(f"/api/buildings/{b['id']}").status_code == 404
+
+
+def test_geoid_lookup(client):
+    r = client.get("/api/geo/geoid", params={"rdX": 121000, "rdY": 487000})
+    assert r.status_code == 200
+    body = r.json()
+    assert 41 < body["geoidOffset"] < 44
+    assert client.get("/api/geo/geoid", params={"rdX": 0, "rdY": 0}).status_code == 422
+
+
+def test_manual_placement_and_file_offset(client, tmp_path):
+    p = tmp_path / "Loods_ARCH.ifc"
+    make_ifc(p, long_name="Loods")  # no georeferencing
+    b = client.post("/api/buildings", json={}).json()
+    _upload(client, b["id"], p)
+    b = _wait(client, b["id"])
+    assert b["status"] == "needs_placement" and b["placement"] is None
+    assert b["layers"][0]["footprint"]
+
+    r = client.patch(f"/api/buildings/{b['id']}",
+                     json={"placement": {"rdX": 110000, "rdY": 500000, "napZ": -1.5, "rotationDeg": 12}})
+    assert r.status_code == 200
+    pl = r.json()["placement"]
+    assert pl["source"] == "manual" and pl["napZ"] == -1.5 and pl["rotationDeg"] == 12
+    assert r.json()["status"] == "placed"
+
+    model_id = b["models"][0]["id"]
+    r = client.patch(f"/api/models/{model_id}", json={"offset": {"x": 1, "y": 2, "z": 0.5, "rotationDeg": 3}})
+    assert r.json()["offset"] == {"x": 1, "y": 2, "z": 0.5, "rotationDeg": 3}
+    layer = client.get("/api/buildings").json()
+    layer = next(x for x in layer if x["id"] == b["id"])["layers"][0]
+    assert layer["offset"]["rotationDeg"] == 3
+
+    # Putting a building back on a file's georeference keeps that as the source.
+    r = client.patch(f"/api/buildings/{b['id']}", json={"placement": {
+        "rdX": 110000, "rdY": 500000, "napZ": 0, "rotationDeg": 0, "source": "map_conversion"}})
+    assert r.json()["placement"]["source"] == "map_conversion"
+    r = client.patch(f"/api/buildings/{b['id']}", json={"placement": {
+        "rdX": 110000, "rdY": 500000, "napZ": 0, "source": "bogus"}})
+    assert r.status_code == 422

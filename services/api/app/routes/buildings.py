@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import shutil
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
@@ -25,6 +27,8 @@ class PlacementIn(BaseModel):
     rdY: float
     napZ: float
     rotationDeg: float = 0.0
+    # "manual" unless the client put the building back on a file's own georeference.
+    source: Literal["manual", "map_conversion", "rd_coordinates", "site_latlon"] = "manual"
 
 
 class BuildingPatch(BaseModel):
@@ -78,7 +82,7 @@ def update_building(building_id: str, body: BuildingPatch, s: Session = Depends(
     if body.placement is not None:
         p = body.placement
         building.rd_x, building.rd_y, building.nap_z, building.rotation_deg = p.rdX, p.rdY, p.napZ, p.rotationDeg
-        building.placement_source = "manual"
+        building.placement_source = p.source
         building.geoid_offset, building.geoid_exact = nap_to_ellipsoid_offset(p.rdX, p.rdY)
     s.add(building)
     s.commit()
