@@ -2,7 +2,7 @@
 
 A web platform that shows the province of Noord-Holland as a 3D map, with building models (one or more IFC files each) placed on it.
 
-Status: proof of concept in progress. See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
+Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell). See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
 
 ## Layout
 
@@ -51,7 +51,8 @@ This writes `tileset.json`, `shell.glb` (outer shell, shown from a distance) and
 
 ```bash
 cd services/api && pytest
-cd apps/web && npm test
+cd apps/web && npm test        # unit tests (vitest)
+cd apps/web && npm run e2e     # browser smoke tests (Playwright; needs access to PDOK)
 ```
 
 ## Data sources

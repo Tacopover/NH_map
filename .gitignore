@@ -10,3 +10,5 @@ __pycache__/
 apps/web/public/spike/
 *.ifc
 .DS_Store
+test-results/
+playwright-report/

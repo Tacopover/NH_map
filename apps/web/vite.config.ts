@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 
 const cesiumSource = 'node_modules/cesium/Build/Cesium'
@@ -20,6 +20,9 @@ export default defineConfig({
       ],
     }),
   ],
+  test: {
+    include: ['src/**/*.test.ts'],
+  },
   server: {
     proxy: {
       // FastAPI backend during development

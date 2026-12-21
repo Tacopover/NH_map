@@ -1,10 +1,17 @@
 :root {
   --accent: #1f6feb;
+  --accent-hover: #1a5fd0;
+  --accent-soft: #e7f0fe;
   --text: #1c2128;
   --muted: #59636e;
+  --border: #d8dee4;
   --card: #ffffff;
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  --shadow: 0 2px 12px rgba(31, 35, 40, 0.16);
+  --radius: 10px;
+  --gap: 12px;
+  --top-bar-height: 52px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
   color: var(--text);
 }
 
@@ -13,6 +20,12 @@ body,
 #root {
   margin: 0;
   height: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
 .app {
@@ -24,4 +37,346 @@ body,
 .map-view {
   position: absolute;
   inset: 0;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.icon-button:hover {
+  background: #f0f3f6;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.primary-button:hover {
+  background: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- top bar ---------- */
+.top-bar {
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+  right: var(--gap);
+  height: var(--top-bar-height);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px 0 16px;
+  box-sizing: border-box;
+  z-index: 20;
+}
+.brand {
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.spacer {
+  flex: 1;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(420px, 40vw);
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+}
+.search-results {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  color: var(--text);
+}
+.search-results li {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.search-results li.active {
+  background: var(--accent-soft);
+}
+.search-results li.muted {
+  cursor: default;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #eef1f4;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.segmented button.selected {
+  background: #fff;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- building list ---------- */
+.building-list {
+  position: absolute;
+  top: calc(var(--top-bar-height) + 2 * var(--gap));
+  left: var(--gap);
+  bottom: 40px;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  box-sizing: border-box;
+  z-index: 10;
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.panel-header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.building-list .filter {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.building-list .rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.building-list .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.building-list .row:hover {
+  background: #f0f3f6;
+}
+.building-list .row.selected {
+  background: var(--accent-soft);
+}
+.building-list .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.no-match {
+  padding: 8px;
+}
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.status-placed {
+  background: #1a7f37;
+}
+.status-needs_placement {
+  background: #bf8700;
+}
+.status-processing {
+  background: var(--accent);
+}
+.status-error {
+  background: #d1242f;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 32px 12px;
+  color: var(--muted);
+}
+.empty-state strong {
+  color: var(--text);
+}
+.empty-state p {
+  margin: 0 0 8px;
+}
+.panel-tab {
+  position: absolute;
+  top: calc(var(--top-bar-height) + 2 * var(--gap));
+  left: var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  cursor: pointer;
+  z-index: 10;
+}
+.panel-tab .count {
+  font-weight: 600;
+}
+
+/* ---------- map controls ---------- */
+.map-controls {
+  position: absolute;
+  right: var(--gap);
+  bottom: 40px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 10;
+}
+.control-stack {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.compass {
+  transition: transform 0.1s linear;
+}
+.rd-readout {
+  padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- loading bar ---------- */
+.loading-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.loading-bar.active {
+  opacity: 1;
+}
+.loading-bar div {
+  width: 30%;
+  height: 100%;
+  background: var(--accent);
+  animation: loading 1.2s ease-in-out infinite;
+}
+@keyframes loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* ---------- toasts ---------- */
+.toasts {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 40;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius);
+  background: #24292f;
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.toast-error {
+  background: #a40e26;
+}
+.toast .icon-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Cesium's credit line sits at the bottom; keep it readable over the map. */
+.cesium-viewer-bottom {
+  left: calc(280px + 2 * var(--gap)) !important;
+}
+.cesium-widget-credits {
+  background: rgba(255, 255, 255, 0.8);
+  padding: 2px 6px;
+  border-radius: 4px;
 }

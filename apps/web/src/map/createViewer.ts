@@ -1,11 +1,6 @@
-import {
-  Cartesian3,
-  Color,
-  Math as CesiumMath,
-  Rectangle,
-  Viewer,
-} from 'cesium'
+import { Cartesian3, Cesium3DTileset, Color, Viewer } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
+import { clampCameraToProvince, flyHome } from './cameraControls'
 import {
   PDOK_CREDIT,
   createAerialLayer,
@@ -15,14 +10,17 @@ import {
   createTerrainSurfaces,
 } from './pdokLayers'
 
-/** Bounding box of Noord-Holland (lon/lat degrees), from the PDOK province outline. */
-export const NH_BOUNDS = Rectangle.fromDegrees(4.4776, 52.1659, 5.3773, 53.2143)
+export type BaseLayer = 'map' | 'aerial'
 
 export interface MapHandles {
   viewer: Viewer
-  setBaseLayer: (layer: 'map' | 'aerial') => void
+  setBaseLayer: (layer: BaseLayer) => void
   /** Put the camera at lon/lat/height (m, ellipsoidal) looking north with the given pitch. */
   viewFrom: (lon: number, lat: number, height: number, pitchDeg?: number) => void
+  /** Called with true while terrain or tiles are still loading, false when done. */
+  onLoadingChange: (cb: (loading: boolean) => void) => () => void
+  /** Called once per failing data source (e.g. PDOK unreachable). */
+  onTileError: (cb: (source: string) => void) => () => void
 }
 
 export async function createViewer(container: HTMLElement): Promise<MapHandles> {
@@ -52,6 +50,8 @@ export async function createViewer(container: HTMLElement): Promise<MapHandles> 
   scene.globe.tileCacheSize = 200
   scene.fog.enabled = true
   scene.screenSpaceCameraController.minimumZoomDistance = 2
+  // Fire camera.changed often enough to keep the compass in step.
+  viewer.camera.percentageChanged = 0.001
   scene.screenSpaceCameraController.maximumZoomDistance = 250_000
   viewer.creditDisplay.addStaticCredit(PDOK_CREDIT)
 
@@ -66,23 +66,80 @@ export async function createViewer(container: HTMLElement): Promise<MapHandles> 
   scene.primitives.add(buildings)
 
   await addProvinceOutline(viewer)
-
+  clampCameraToProvince(viewer)
   flyHome(viewer, 0)
+
+  const loading = trackLoading(viewer, [surfaces, buildings])
+  const errors = trackErrors(viewer, { 'PDOK terrain surfaces': surfaces, 'PDOK buildings': buildings })
 
   return {
     viewer,
     setBaseLayer(layer) {
       aerial.show = layer === 'aerial'
       surfaces.show = layer === 'map'
-      background.show = true
       scene.requestRender()
     },
     viewFrom(lon, lat, height, pitchDeg = -35) {
       viewer.camera.setView({
         destination: Cartesian3.fromDegrees(lon, lat, height),
-        orientation: { heading: 0, pitch: CesiumMath.toRadians(pitchDeg), roll: 0 },
+        orientation: { heading: 0, pitch: (pitchDeg * Math.PI) / 180, roll: 0 },
       })
     },
+    onLoadingChange: loading,
+    onTileError: errors,
+  }
+}
+
+/** Reports whether the globe or any tileset is still fetching or processing tiles. */
+function trackLoading(viewer: Viewer, tilesets: Cesium3DTileset[]) {
+  const listeners = new Set<(loading: boolean) => void>()
+  let globePending = 0
+  const tilesetPending = new Map<Cesium3DTileset, number>()
+  let last: boolean | undefined
+  const emit = () => {
+    let busy = globePending > 0
+    for (const n of tilesetPending.values()) busy ||= n > 0
+    if (busy !== last) {
+      last = busy
+      listeners.forEach((cb) => cb(busy))
+    }
+  }
+  viewer.scene.globe.tileLoadProgressEvent.addEventListener((queueLength: number) => {
+    globePending = queueLength
+    emit()
+  })
+  for (const ts of tilesets) {
+    ts.loadProgress.addEventListener((pending: number, processing: number) => {
+      tilesetPending.set(ts, pending + processing)
+      emit()
+    })
+  }
+  return (cb: (loading: boolean) => void) => {
+    listeners.add(cb)
+    if (last !== undefined) cb(last)
+    return () => listeners.delete(cb)
+  }
+}
+
+/** Reports each failing source once, so the UI can show a single toast instead of hundreds. */
+function trackErrors(viewer: Viewer, tilesets: Record<string, Cesium3DTileset>) {
+  const listeners = new Set<(source: string) => void>()
+  const reported = new Set<string>()
+  const report = (source: string) => {
+    if (reported.has(source)) return
+    reported.add(source)
+    listeners.forEach((cb) => cb(source))
+  }
+  for (const [name, ts] of Object.entries(tilesets)) {
+    ts.tileFailed.addEventListener(() => report(name))
+  }
+  for (let i = 0; i < viewer.imageryLayers.length; i++) {
+    viewer.imageryLayers.get(i).imageryProvider.errorEvent?.addEventListener(() => report('PDOK map images'))
+  }
+  viewer.terrainProvider.errorEvent?.addEventListener(() => report('PDOK terrain'))
+  return (cb: (source: string) => void) => {
+    listeners.add(cb)
+    return () => listeners.delete(cb)
   }
 }
 
@@ -90,10 +147,9 @@ export async function createViewer(container: HTMLElement): Promise<MapHandles> 
 async function addProvinceOutline(viewer: Viewer): Promise<void> {
   const geojson = await (await fetch('/data/noord-holland.geojson')).json()
   const color = Color.fromCssColorString('#1f6feb').withAlpha(0.9)
+  const geometry = geojson.features[0].geometry
   const polygons: number[][][][] =
-    geojson.features[0].geometry.type === 'MultiPolygon'
-      ? geojson.features[0].geometry.coordinates
-      : [geojson.features[0].geometry.coordinates]
+    geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
   for (const polygon of polygons) {
     for (const ring of polygon) {
       viewer.entities.add({
@@ -106,17 +162,4 @@ async function addProvinceOutline(viewer: Viewer): Promise<void> {
       })
     }
   }
-}
-
-/** Oblique view over the whole province. */
-export function flyHome(viewer: Viewer, duration = 1.5): void {
-  viewer.camera.flyTo({
-    destination: Cartesian3.fromDegrees(4.93, 51.72, 95_000),
-    orientation: {
-      heading: 0,
-      pitch: CesiumMath.toRadians(-45),
-      roll: 0,
-    },
-    duration,
-  })
 }
