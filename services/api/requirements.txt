@@ -7,5 +7,7 @@ numpy>=2.0
 pyproj>=3.6
 shapely>=2.0
 pytest>=8
-meshoptimizer==0.2.30a0
 httpx>=0.27
+# Mesh compression. Only published as source, so it needs a C++ compiler. Left out on
+# Windows by default; the API then writes uncompressed (larger) tiles. See README.
+meshoptimizer==0.2.30a0; sys_platform != "win32"

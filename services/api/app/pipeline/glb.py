@@ -10,6 +10,10 @@ Size matters for slow machines, so geometry is:
 - reordered for the GPU vertex cache and compressed with EXT_meshopt_compression
   (decoded by CesiumJS in a worker). Serve the files gzipped for another ~2x.
 
+The `meshoptimizer` package only ships as source and needs a C++ compiler to install
+(on Windows: Visual Studio Build Tools). Without it the files are written uncompressed
+and without the vertex-cache reordering: they still work, they are just ~2-3x larger.
+
 Coordinates: IFC is Z-up; glTF is Y-up. Cesium turns Y-up glTF in 3D Tiles back to Z-up,
 so we write (x, z, -y) relative to a local origin.
 """
@@ -20,23 +24,29 @@ import struct
 from collections import defaultdict
 from dataclasses import dataclass
 
-import meshoptimizer
 import numpy as np
 
 from .geometry import ElementMesh
+
+try:
+    import meshoptimizer
+except ImportError:  # optional, see module docstring
+    meshoptimizer = None
+HAVE_MESHOPT = meshoptimizer is not None
 
 ALIGN = 8  # EXT_structural_metadata requires 8-byte aligned buffer views
 ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER = 34962, 34963
 BYTE, UNSIGNED_SHORT, UNSIGNED_INT, FLOAT = 5120, 5123, 5125, 5126
 
-# EXT_meshopt_compression only knows vertex codec version 0.
-meshoptimizer.encode_vertex_version(0)
+if HAVE_MESHOPT:
+    # EXT_meshopt_compression only knows vertex codec version 0.
+    meshoptimizer.encode_vertex_version(0)
 
 
 @dataclass
 class GlbOptions:
     quantize: bool = True
-    compress: bool = True  # meshopt; needs quantize for good results
+    compress: bool = HAVE_MESHOPT  # meshopt; needs quantize for good results
 
 
 class _Buffers:
@@ -119,6 +129,8 @@ def _string_column(buffers: _Buffers, values: list[str]) -> dict:
 
 def _optimize(pos: np.ndarray, nrm: np.ndarray, fid: np.ndarray, idx: np.ndarray):
     """Reorder triangles for the vertex cache and vertices for fetch locality (smaller after encoding)."""
+    if not HAVE_MESHOPT:
+        return pos, nrm, fid, idx
     n = len(pos)
     tris = np.empty_like(idx)
     meshoptimizer.optimize_vertex_cache(tris, idx, len(idx), n)
@@ -159,7 +171,7 @@ def _group_by_color(meshes: list[ElementMesh], origin: np.ndarray):
 def write_glb(meshes: list[ElementMesh], origin: np.ndarray, path: str, options: GlbOptions | None = None) -> dict:
     """Write meshes to `path`. Returns simple stats."""
     options = options or GlbOptions()
-    compress = options.compress and options.quantize
+    compress = options.compress and options.quantize and HAVE_MESHOPT
     groups = _group_by_color(meshes, origin)
 
     all_pos = np.concatenate([g[0] for g in groups.values()])

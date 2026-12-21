@@ -33,7 +33,7 @@ The building's **placement** (RD X/Y, NAP height, rotation from RD grid north) s
 
 Without any of these the building is "needs placement" until it's placed by hand (`PATCH /api/buildings/{id}` with `placement`, used by the placement tool; see [placement.md](placement.md)). A placement made by hand is never overwritten by a later upload.
 
-For each placement the API computes the **geoid offset** (ellipsoidal height − NAP) with the NLGEO2018 grid. It's 42.2 m at Den Helder and 43.0 m at the Dam, so it matters to within a metre. Cesium places the model at `NAP + offset`. Run `tools/data/fetch_proj_grids.sh` once; without the grids a fixed 42.9 m is used and `geoidExact` is false.
+For each placement the API computes the **geoid offset** (ellipsoidal height − NAP) with the NLGEO2018 grid. It's 42.2 m at Den Helder and 43.0 m at the Dam, so it matters to within a metre. Cesium places the model at `NAP + offset`. Run `python tools/data/fetch_proj_grids.py` once; without the grids a fixed 42.9 m is used and `geoidExact` is false.
 
 ## Map tiles: size
 

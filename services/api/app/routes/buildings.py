@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
 import shutil
-
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -15,6 +15,7 @@ from ..geo import nap_to_ellipsoid_offset
 from ..models import Building, IfcModel
 from ..serializers import building_detail, building_summary, model_json
 
+log = logging.getLogger("nh")
 router = APIRouter(prefix="/api/buildings", tags=["buildings"])
 
 
@@ -139,3 +140,5 @@ def _remove_model_files(model_id: str) -> None:
         os.remove(config.upload_path(model_id))
     except FileNotFoundError:
         pass
+    except OSError as e:  # e.g. Windows: file still open elsewhere
+        log.warning("could not remove %s: %s", config.upload_path(model_id), e)

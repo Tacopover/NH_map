@@ -21,8 +21,8 @@ export default defineConfig({
       reuseExistingServer: true,
     },
     {
-      // API with its own throw-away data folder; PYTHON can point at a virtualenv.
-      command: `cd ../../services/api && NH_DATA_DIR=$(mktemp -d) \${PYTHON:-python} -m uvicorn app.main:app --port 8000`,
+      // API with its own throw-away data folder (see the script for which Python it uses)
+      command: 'node e2e/start-api.mjs',
       url: 'http://localhost:8000/api/health',
       reuseExistingServer: true,
     },

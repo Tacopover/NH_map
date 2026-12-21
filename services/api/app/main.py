@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config, jobs
 from .db import init_db
 from .geo import grids_available
+from .pipeline.glb import HAVE_MESHOPT
 from .routes import buildings, geo, models
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -21,7 +22,9 @@ log = logging.getLogger("nh")
 async def lifespan(_app: FastAPI):
     init_db()
     if not grids_available():
-        log.warning("NSGI grids missing: run tools/data/fetch_proj_grids.sh for exact NAP heights")
+        log.warning("NSGI grids missing: run python tools/data/fetch_proj_grids.py for exact NAP heights")
+    if not HAVE_MESHOPT:
+        log.warning("meshoptimizer not installed: model tiles are written uncompressed (larger downloads)")
     jobs.resume_pending()
     yield
 
@@ -36,7 +39,7 @@ app.include_router(geo.router)
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "grids": grids_available()}
+    return {"status": "ok", "grids": grids_available(), "compression": HAVE_MESHOPT}
 
 
 # Converted tilesets and viewer files, e.g. /files/models/<id>/tileset.json

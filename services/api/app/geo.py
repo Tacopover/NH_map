@@ -1,8 +1,9 @@
 """Coordinate conversions for the Netherlands (pyproj with the NSGI grids).
 
-With tools/data/fetch_proj_grids.sh run, conversions use RDNAPTRANS 2018 (cm level).
-Without the grids, RD <-> WGS84 falls back to PROJ's built-in Helmert transformation
-(~1 m) and the NAP -> ellipsoid offset to a fixed value for Noord-Holland.
+RD <-> WGS84 (2D) uses PROJ's Helmert transformation "Amersfoort to WGS 84 (4)"; across
+Noord-Holland it differs 3-13 cm from the RDNAPTRANS grid, and the browser uses the same one.
+The NAP -> ellipsoid offset uses the NLGEO2018 geoid grid once it is downloaded with
+`python tools/data/fetch_proj_grids.py`; without it a fixed value for Noord-Holland is used.
 """
 from __future__ import annotations
 

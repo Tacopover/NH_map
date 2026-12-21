@@ -16,34 +16,39 @@ Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map 
 
 ## Running locally
 
-Requirements: Node 20+, Python 3.11+.
+Requirements: **Node 22.12 or newer** (CesiumJS and Vite need it) and **Python 3.11–3.13**. Works on Windows, macOS and Linux. The commands below are for Windows PowerShell; the macOS/Linux variant is shown where it differs.
 
-One-time setup:
+One-time setup, from the repo root:
 
-```bash
-tools/data/fetch_proj_grids.sh
+```powershell
+python tools/data/fetch_proj_grids.py
 ```
 
-```bash
-cd tools/frag && npm install
+```powershell
+cd tools/frag; npm install
 ```
 
-The grids give exact NAP heights (RDNAPTRANS 2018); without them the API falls back to an approximate height offset. The Fragments converter is needed for the detail viewer files.
+The grids give exact NAP heights (NLGEO2018); without them the API falls back to an approximate height offset. The Fragments converter is needed for the detail viewer files.
 
 Backend:
 
-```bash
+```powershell
 cd services/api
-python -m venv .venv && . .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
+On macOS/Linux activate with `. .venv/bin/activate` instead. If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
 Uploaded files, converted tiles and the SQLite database go to `data/` (override with `NH_DATA_DIR`).
+
+**Mesh compression (optional on Windows).** The `meshoptimizer` package makes the model tiles 2–3x smaller, but it only exists as source code and needs a C++ compiler. On macOS/Linux it is installed with the requirements. On Windows it is skipped by default and the API writes uncompressed tiles, which work the same, only larger; the API logs a warning and `/api/health` shows `"compression": false`. To turn compression on, install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the "Desktop development with C++" workload, then run `pip install meshoptimizer==0.2.30a0` and re-upload the models.
 
 Frontend (in a second terminal):
 
-```bash
+```powershell
 cd apps/web
 npm install
 npm run dev
@@ -59,20 +64,26 @@ Select a building in the list or on the map to open its info card. **Zoom in** s
 
 For debugging, one file can also be converted on the command line:
 
-```bash
+```powershell
 cd services/api
-python -m app.pipeline.convert path/to/model.ifc /tmp/out
+python -m app.pipeline.convert path/to/model.ifc out
 ```
 
 ## Tests
 
-```bash
-cd services/api && pytest
-cd apps/web && npm test        # unit tests (vitest)
-cd apps/web && PYTHON=.venv/bin/python npm run e2e
+```powershell
+cd services/api; pytest
 ```
 
-The last command runs the browser tests (Playwright). It starts the dev server and an API with a temporary data folder (`PYTHON` is resolved from `services/api`), and needs access to PDOK.
+```powershell
+cd apps/web; npm test
+```
+
+```powershell
+cd apps/web; npx playwright install chromium; npm run e2e
+```
+
+The first two are the backend tests (pytest) and the frontend unit tests (vitest). The last runs the browser tests (Playwright; the browser install is needed once). It starts the dev server, and an API with a temporary data folder using the Python in `services/api/.venv` (or `$env:PYTHON` if set). If a dev server or API is already running on ports 5173/8000, the tests use those instead, including its database. The browser tests need internet access to PDOK.
 
 ## Data sources
 

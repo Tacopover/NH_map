@@ -57,3 +57,20 @@ def test_origin_is_footprint_centre_at_lowest_point(sample, tmp_path):
     lo, hi = (np.array(b) for b in stats["bounds_local"])
     assert lo[2] == pytest.approx(0)
     assert (lo[0] + hi[0]) / 2 == pytest.approx(0)
+
+
+@pytest.mark.parametrize("have_meshopt", [True, False])
+def test_glb_with_and_without_meshoptimizer(sample, tmp_path, monkeypatch, have_meshopt):
+    """meshoptimizer is optional (it needs a compiler on Windows); without it the tiles are plain."""
+    from app.pipeline import glb
+    if have_meshopt and not glb.HAVE_MESHOPT:
+        pytest.skip("meshoptimizer not installed")
+    monkeypatch.setattr(glb, "HAVE_MESHOPT", have_meshopt)
+    path, _ = sample
+    out = tmp_path / "tiles"
+    convert_to_tiles(str(path), str(out))
+    gltf = _read_glb_json(out / "full.glb")
+    used = gltf.get("extensionsUsed", [])
+    assert ("EXT_meshopt_compression" in used) == have_meshopt
+    assert len(gltf["buffers"]) == (2 if have_meshopt else 1)
+    assert set(gltf["meshes"][0]["primitives"][0]["attributes"]) == {"POSITION", "NORMAL", "_FEATURE_ID_0"}
