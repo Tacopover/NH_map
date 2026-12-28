@@ -57,6 +57,7 @@ function MapApp() {
 
   useEffect(() => {
     if (!map) return
+    if (map.softwareRendering) toast(t.errors.softwareRendering, 'error')
     const offLoading = map.onLoadingChange(setLoading)
     const offError = map.onTileError((source) => toast(t.errors.tileFailed(source), 'error'))
     return () => {

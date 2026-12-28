@@ -157,6 +157,8 @@ export const t = {
   errors: {
     apiUnavailable: 'The server is not reachable. Buildings cannot be loaded.',
     mapFailed: 'The map could not be loaded. Check your connection and reload the page.',
+    softwareRendering:
+      'This browser is not using your graphics chip, so the map will be slow. Turn on "Use graphics acceleration when available" in the browser settings (System) and restart the browser.',
     tileFailed: (source: string) => `Some map data could not be loaded (${source}).`,
   },
 }

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
@@ -7,6 +8,13 @@ const cesiumSource = 'node_modules/cesium/Build/Cesium'
 const cesiumBaseUrl = 'cesium'
 
 export default defineConfig({
+  resolve: {
+    alias: [
+      // Cesium's ready-made release build. The default entry point is the source with debug
+      // checks on every math call, which makes the map noticeably slower.
+      { find: /^cesium$/, replacement: fileURLToPath(new URL(`${cesiumSource}/index.js`, import.meta.url)) },
+    ],
+  },
   plugins: [
     react(),
     viteStaticCopy({

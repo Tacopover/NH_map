@@ -27,6 +27,6 @@ Buttons: **Zoom in** (inspect mode), **Open in viewer** (Phase 5, disabled for n
 
 - **Files:** a checkbox per file to show or hide it (for example, hide the architecture to see the MEP), with discipline and element count.
 - **Properties:** for the clicked element: class, name, type, storey, GlobalId (with a copy button) and file, then its attributes and every property set (the first two open). The element is highlighted in blue through a tile style on its GlobalId, so the highlight survives the model's level-of-detail switching.
-- **See-through ground:** makes the terrain and PDOK ground surfaces 65 % transparent, to look at basements and foundations.
+- **See-through ground:** makes the ground 65 % transparent, to look at basements and foundations.
 
 Esc clears the selected element; a second Esc (or **Back to overview**) leaves inspect mode, shows all files again, turns the ground solid and flies back out to the info card.

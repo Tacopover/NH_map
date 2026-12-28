@@ -69,6 +69,10 @@ cd services/api
 python -m app.pipeline.convert path/to/model.ifc out
 ```
 
+## If the map is slow
+
+Open `http://localhost:5173/?fps` to see the frame rate, and check that graphics acceleration is on in the browser settings (System). See [docs/performance.md](docs/performance.md).
+
 ## Tests
 
 ```powershell

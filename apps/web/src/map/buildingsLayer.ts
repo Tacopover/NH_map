@@ -14,10 +14,12 @@ import {
   Entity,
   HeadingPitchRange,
   HorizontalOrigin,
+  IntersectionTests,
   LabelStyle,
   Math as CesiumMath,
   Matrix4,
   NearFarScalar,
+  SceneTransforms,
   VerticalOrigin,
   Viewer,
 } from 'cesium'
@@ -25,7 +27,7 @@ import type { BuildingSummary, Offset } from '../api'
 import { rdToWgs84 } from '../geo/rd'
 import type { Placement } from '../geo/transforms'
 import { convexHull, filePlacement, growConvex, localToRd, placementMatrix } from '../geo/transforms'
-import { lowEndTilesetOptions } from './pdokLayers'
+import { tilesetOptions } from './pdokLayers'
 
 interface Entry {
   buildingId: string
@@ -102,6 +104,8 @@ export class BuildingsLayer {
    */
   private readonly clips = new ClippingPolygonCollection()
   private clipScheduled = false
+  /** The outlines now cut out, to only rebuild them (costly) when they changed. */
+  private clipKey = ''
   private readonly pins = new CustomDataSource('building-pins')
   private hovered?: string
   private inspected?: string
@@ -141,7 +145,9 @@ export class BuildingsLayer {
   setHovered(buildingId: string | undefined): void {
     if (buildingId === this.hovered) return
     this.hovered = buildingId
-    this.update()
+    for (const e of this.entries.values()) this.applyStyle(e)
+    this.updatePins()
+    this.viewer.scene.requestRender()
   }
 
   /** Inspect mode: always load the full model of this building and never hide it. */
@@ -172,7 +178,7 @@ export class BuildingsLayer {
   }
 
   private mse(e: Entry): number {
-    return e.buildingId === this.inspected ? INSPECT_SSE : lowEndTilesetOptions().maximumScreenSpaceError ?? 16
+    return e.buildingId === this.inspected ? INSPECT_SSE : tilesetOptions().maximumScreenSpaceError ?? 16
   }
 
   private cullByDistance(): void {
@@ -277,9 +283,7 @@ export class BuildingsLayer {
     const entry: Entry = { ...want }
     this.entries.set(want.modelId, entry)
     Cesium3DTileset.fromUrl(want.url, {
-      ...lowEndTilesetOptions(),
-      // Our models are small: don't skip levels, so the shell always shows first.
-      skipLevelOfDetail: false,
+      ...tilesetOptions(),
     })
       .then((tileset) => {
         if (entry.removed) return tileset.destroy()
@@ -356,6 +360,27 @@ export class BuildingsLayer {
     }
   }
 
+  /**
+   * Cheap check (no drawing) whether a screen position could be on one of our models or
+   * pins. Exact picking redraws part of the scene, which is slow on weak graphics chips.
+   */
+  isNear(position: Cartesian2): boolean {
+    const { scene, camera } = this.viewer
+    const ray = camera.getPickRay(position)
+    if (!ray) return false
+    for (const { tileset } of this.entries.values()) {
+      if (tileset?.show && IntersectionTests.raySphere(ray, tileset.boundingSphere)) return true
+    }
+    const now = this.viewer.clock.currentTime
+    for (const pin of this.pins.entities.values) {
+      const world = pin.position?.getValue(now)
+      const at = world && SceneTransforms.worldToWindowCoordinates(scene, world)
+      // The name is centred above the pin and can be wide.
+      if (at && Math.abs(at.x - position.x) < 160 && Math.abs(at.y - position.y) < 45) return true
+    }
+    return false
+  }
+
   /** Building ids behind a picked pin: one, or several for a group of pins. */
   pinBuildings(picked: unknown): string[] {
     const id = (picked as { id?: unknown } | undefined)?.id
@@ -401,11 +426,15 @@ export class BuildingsLayer {
   }
 
   private updateClipping(): void {
+    const outlines = this.buildings
+      .filter((b) => !(this.preview?.buildingId === b.id && this.preview.showExisting))
+      .map((b) => this.outlineRd(b.id, undefined, CLIP_MARGIN))
+      .filter((outline) => outline.length >= 3)
+    const key = JSON.stringify(outlines)
+    if (key === this.clipKey) return
+    this.clipKey = key
     this.clips.removeAll()
-    for (const b of this.buildings) {
-      if (this.preview?.buildingId === b.id && this.preview.showExisting) continue
-      const outline = this.outlineRd(b.id, undefined, CLIP_MARGIN)
-      if (outline.length < 3) continue
+    for (const outline of outlines) {
       const positions = outline.map(([x, y]) => Cartesian3.fromDegrees(...rdToWgs84(x, y)))
       this.clips.add(new ClippingPolygon({ positions }))
     }

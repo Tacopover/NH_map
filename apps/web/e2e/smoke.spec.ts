@@ -30,6 +30,36 @@ test('address search flies to the result', async ({ page }) => {
   expect(lat).toBeLessThan(52.4)
 })
 
+test('map stops drawing once it has loaded after a move', async ({ page }) => {
+  await page.route('**/api/buildings', (route) => route.fulfill({ json: [] }))
+  await page.goto('/')
+  await page.waitForFunction(() => 'nhMap' in window, null, { timeout: 60_000 })
+  await page.getByRole('combobox').fill('Damrak 1 Amsterdam')
+  await page.getByRole('option').first().waitFor()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(4000)
+  await page.mouse.move(900, 500)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) await page.mouse.move(900 - i * 15, 500 - i * 5)
+  await page.mouse.up()
+  await page.evaluate(() => {
+    const w = window as never as { frames: number; nhMap: { viewer: { scene: { postRender: { addEventListener: (cb: () => void) => void } } } } }
+    w.frames = 0
+    w.nhMap.viewer.scene.postRender.addEventListener(() => w.frames++)
+  })
+  // Two quiet seconds in a row: no frames drawn at all.
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => ((window as never as { frames: number }).frames = 0))
+        await page.waitForTimeout(2000)
+        return page.evaluate(() => (window as never as { frames: number }).frames)
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(0)
+})
+
 test('base layer toggle switches to aerial', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => 'nhMap' in window, null, { timeout: 60_000 })

@@ -1,3 +1,4 @@
+import { Math as CesiumMath } from 'cesium'
 import { useEffect, useState } from 'react'
 import type { RdPoint } from '../geo/rd'
 import { t } from '../strings'
@@ -15,7 +16,8 @@ export function MapControls({ map }: { map: MapHandles }) {
   const [cursor, setCursor] = useState<RdPoint>()
 
   useEffect(() => {
-    const update = () => setHeading(viewer.camera.heading)
+    // Rounded to whole degrees, so moves without turning don't re-render this panel.
+    const update = () => setHeading(Math.round(CesiumMath.toDegrees(viewer.camera.heading)))
     const remove = viewer.camera.changed.addEventListener(update)
     update()
     const stopCursor = trackCursorRd(viewer, setCursor)
@@ -52,7 +54,7 @@ export function MapControls({ map }: { map: MapHandles }) {
           onClick={() => resetNorth(viewer)}
           aria-label={t.controls.north}
           title={t.controls.north}
-          style={{ transform: `rotate(${-heading}rad)` }}
+          style={{ transform: `rotate(${-heading}deg)` }}
         >
           <CompassIcon />
         </button>

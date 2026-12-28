@@ -42,7 +42,7 @@ export function onMapClick(viewer: Viewer, layer: BuildingsLayer, callback: (hit
 
 /**
  * Reports which building is under the mouse. Picking draws a small extra frame, so it
- * runs at most once per animation frame and only while the mouse moves.
+ * runs at most once per animation frame, and only when the mouse is near one of ours.
  */
 export function onMapHover(viewer: Viewer, layer: BuildingsLayer, callback: (hit: MapHit | null) => void) {
   const handler = new ScreenSpaceEventHandler(viewer.scene.canvas)
@@ -64,7 +64,7 @@ export function onMapHover(viewer: Viewer, layer: BuildingsLayer, callback: (hit
     if (frame) return
     frame = requestAnimationFrame(() => {
       frame = 0
-      if (pending) callback(hitAt(viewer, layer, pending))
+      if (pending) callback(layer.isNear(pending) ? hitAt(viewer, layer, pending) : null)
     })
   }, ScreenSpaceEventType.MOUSE_MOVE)
   return () => {

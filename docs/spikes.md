@@ -21,6 +21,7 @@
 
 ## Findings for the next phases
 
+- **PDOK ground surfaces are no longer used** (since 2026-12-28): too heavy, and they flicker against the terrain. See [performance.md](performance.md).
 - **IfcOpenShell gave no normals** with the default settings, so the pipeline computes flat normals itself and duplicates vertices only at sharp edges.
 - **MEP files are heavy:** the Duplex MEP model (487 elements, round ducts) becomes 14.6 MB uncompressed. Phase 2 needs mesh compression (meshopt or Draco through tools that keep `EXT_mesh_features`) and probably coarser tessellation for round MEP parts. MEP elements are also not in the shell level, so they only load close up, as intended.
 - The shell level is currently a subset of elements without mesh simplification. Good enough for small and mid-size buildings; very large models need real HLOD (backlog).
