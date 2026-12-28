@@ -160,9 +160,15 @@ export function InfoCard({ building: b, onZoomIn, onPlace, onAddFiles, onRenamed
             {t.card.zoomIn}
           </button>
         )}
-        <button className="secondary-button" disabled title={t.card.viewerSoon}>
-          {t.card.openViewer}
-        </button>
+        {models.some((m) => m.fragUrl) ? (
+          <a className="secondary-button" href={`/building/${b.id}/viewer`}>
+            {t.card.openViewer}
+          </a>
+        ) : (
+          <button className="secondary-button" disabled title={t.card.noViewer}>
+            {t.card.openViewer}
+          </button>
+        )}
         <div className="button-row">
           <button className={p ? 'secondary-button' : 'primary-button'} onClick={onPlace} disabled={!onMap}>
             {p ? t.card.move : t.card.place}

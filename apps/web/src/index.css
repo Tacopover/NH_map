@@ -845,3 +845,143 @@ input {
 .inspect-panel .hint {
   margin: 12px 0 0;
 }
+
+/* ---------- detail viewer ---------- */
+a.secondary-button {
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.app.viewer {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 300px minmax(0, 1fr) 320px;
+}
+.viewer-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.viewer-bar h1 {
+  margin: 0 0 0 8px;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer-bar .secondary-button:first-child {
+  padding-left: 8px;
+}
+.viewer-side {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  background: var(--card);
+}
+.viewer-side.left {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+.viewer-side.right {
+  border-left: 1px solid var(--border);
+}
+.viewer-side.left .file-list {
+  flex-shrink: 0;
+  max-height: 35%;
+  overflow-y: auto;
+}
+.viewer-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.viewer-canvas canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.viewer-message {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 320px;
+  margin: 0;
+  padding: 16px 20px;
+  text-align: center;
+}
+.viewer-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.selection-title {
+  margin: 4px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.model-tree {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -12px -12px;
+  padding: 0 8px 12px;
+  overflow: auto;
+  font-size: 13px;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  border-radius: 6px;
+}
+.tree-row:hover {
+  background: #f0f3f6;
+}
+.tree-row.selected {
+  background: var(--accent-soft);
+}
+.tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+button.tree-toggle {
+  cursor: pointer;
+}
+.tree-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.tree-toggle.open {
+  transform: rotate(90deg);
+}
+.tree-label {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

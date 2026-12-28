@@ -19,7 +19,7 @@
 | Gross floor area | Sum of `GrossFloorArea` over the spaces (or else the storeys) in the `Qto_*BaseQuantities`, largest over the files; "–" when no file has it |
 | Files | File name, discipline, IFC version; processing state while busy |
 
-Buttons: **Zoom in** (inspect mode), **Open in viewer** (Phase 5, disabled for now), **Move / place** ([placement.md](placement.md)), **Add files** (upload dialog with this building chosen).
+Buttons: **Zoom in** (inspect mode), **Open in viewer** ([viewer.md](viewer.md); greyed out when none of the files has a viewer file), **Move / place** ([placement.md](placement.md)), **Add files** (upload dialog with this building chosen).
 
 ## Inspect mode
 

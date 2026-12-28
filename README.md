@@ -60,7 +60,7 @@ Open http://localhost:5173.
 
 Click **Add building**, drop one or more IFC files, and choose a new or existing building. Each file is processed in the background (properties, geometry, map tiles, viewer file). Georeferenced files land on the map by themselves; others are marked "needs placement" and can be placed by hand.
 
-Select a building in the list or on the map to open its info card. **Zoom in** shows its files and the properties of any element you click; see [docs/interaction.md](docs/interaction.md). To move a building, click **Move / place**. Drag it, turn it, or type RD coordinates; see [docs/placement.md](docs/placement.md).
+Select a building in the list or on the map to open its info card. **Zoom in** shows its files and the properties of any element you click; see [docs/interaction.md](docs/interaction.md). **Open in viewer** opens the building on its own, with a tree of storeys and elements; see [docs/viewer.md](docs/viewer.md). To move a building, click **Move / place**. Drag it, turn it, or type RD coordinates; see [docs/placement.md](docs/placement.md).
 
 For debugging, one file can also be converted on the command line:
 

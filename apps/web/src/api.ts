@@ -125,6 +125,8 @@ export const api = {
   geoid: (rdX: number, rdY: number) =>
     request<{ geoidOffset: number; geoidExact: boolean }>('GET', `/api/geo/geoid?rdX=${rdX.toFixed(1)}&rdY=${rdY.toFixed(1)}`),
   deleteBuilding: (id: string) => request<void>('DELETE', `/api/buildings/${id}`),
+  /** IFC classes in a file, spelled as in the IFC schema (IfcWallStandardCase). */
+  getClasses: (modelId: string) => request<string[]>('GET', `/api/models/${modelId}/classes`),
   getElement: (modelId: string, globalId: string) =>
     request<ElementInfo>('GET', `/api/models/${modelId}/elements/${encodeURIComponent(globalId)}`),
 

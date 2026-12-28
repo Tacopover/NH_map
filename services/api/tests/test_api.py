@@ -59,6 +59,8 @@ def test_georeferenced_upload_is_placed_and_processed(client, tmp_path):
     assert e["ifcClass"] == "IfcWall"
     assert e["storey"] == "Ground floor"
     assert e["psets"]["Pset_WallCommon"]["FireRating"] == "60"
+    classes = client.get(f"/api/models/{m['id']}/classes").json()
+    assert "IfcWall" in classes and "IfcBuildingStorey" in classes
 
 
 def test_model_drawn_in_rd_coordinates_is_placed(client, tmp_path):

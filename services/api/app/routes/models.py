@@ -58,6 +58,13 @@ def delete_model(model_id: str, s: Session = Depends(get_session)) -> None:
     s.commit()
 
 
+@router.get("/{model_id}/classes")
+def get_classes(model_id: str, s: Session = Depends(get_session)) -> list[str]:
+    """The IFC classes in this file, spelled as in the IFC schema."""
+    _get(s, model_id)
+    return sorted(s.exec(select(Element.ifc_class).where(Element.model_id == model_id).distinct()).all())
+
+
 @router.get("/{model_id}/elements/{global_id}")
 def get_element(model_id: str, global_id: str, s: Session = Depends(get_session)) -> dict:
     element = s.exec(

@@ -150,6 +150,7 @@ A **← Back to overview** button returns to the province view.
 
 ### Phase 5 — Detail viewer
 - That Open viewer loads the building's `.frag` files (all disciplines), with a spatial tree (storeys), a property panel, and per-file visibility. Measuring and section planes are out of scope for the POC.
+- *Done; see [viewer.md](viewer.md). Change: it uses That Open's Fragments library with three.js directly, without the `@thatopen/components` layer, which the viewer didn't need and which would make the download larger.*
 
 ### Phase 6 — Performance check and hardening
 - Test set: 2–3 buildings in different places, including one large real model with MEP (user-supplied) plus public buildingSMART sample files.

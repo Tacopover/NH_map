@@ -81,6 +81,23 @@ function MapApp() {
     if (map) layer.current?.sync(buildings)
   }, [map, buildings])
 
+  // Coming back from the viewer (/?building=<id>): select that building and go to it as
+  // soon as its model is there.
+  const [returnTo, setReturnTo] = useState(() => new URLSearchParams(location.search).get('building'))
+  const returning = !!returnTo && !!buildingsLayer && buildings.some((b) => b.id === returnTo)
+  if (returning && selectedId !== returnTo) setSelectedId(returnTo)
+  useEffect(() => {
+    if (!returning) return
+    history.replaceState(null, '', '/')
+    const started = Date.now()
+    const timer = setInterval(() => {
+      if (!buildingsLayer!.flyTo(returnTo!) && Date.now() - started < 15_000) return
+      clearInterval(timer)
+      setReturnTo(null)
+    }, 200)
+    return () => clearInterval(timer)
+  }, [returning, returnTo, buildingsLayer])
+
   const changeBaseLayer = (next: BaseLayer) => {
     setBaseLayer(next)
     map?.setBaseLayer(next)
