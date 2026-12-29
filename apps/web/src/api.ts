@@ -73,6 +73,10 @@ export interface ModelInfo {
   offset: Offset
   tilesetUrl: string | null
   fragUrl: string | null
+  /** File for the detail viewer; null while the IFC itself is still being processed. */
+  viewerStatus: 'running' | 'done' | 'error' | null
+  /** Why the viewer file could not be made. */
+  viewerError: string | null
 }
 
 export interface BuildingDetail extends BuildingSummary {
@@ -124,6 +128,8 @@ export const api = {
   /** NAP -> ellipsoid offset at an RD point (NLGEO2018). */
   geoid: (rdX: number, rdY: number) =>
     request<{ geoidOffset: number; geoidExact: boolean }>('GET', `/api/geo/geoid?rdX=${rdX.toFixed(1)}&rdY=${rdY.toFixed(1)}`),
+  /** Make the missing viewer files again, without a new upload. */
+  retryViewerFiles: (id: string) => request<BuildingDetail>('POST', `/api/buildings/${id}/viewer-files`),
   deleteBuilding: (id: string) => request<void>('DELETE', `/api/buildings/${id}`),
   /** IFC classes in a file, spelled as in the IFC schema (IfcWallStandardCase). */
   getClasses: (modelId: string) => request<string[]>('GET', `/api/models/${modelId}/classes`),

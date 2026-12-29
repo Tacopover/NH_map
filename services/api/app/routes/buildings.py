@@ -134,6 +134,20 @@ def upload_models(
     return [model_json(m) for m in created]
 
 
+@router.post("/{building_id}/viewer-files", status_code=202)
+def retry_viewer_files(building_id: str, s: Session = Depends(get_session)) -> dict:
+    """Make the missing viewer files of this building again, from the uploaded IFC files."""
+    building = _get(s, building_id)
+    retry = [m for m in _models(s, building_id) if m.status == "done" and m.frag_status not in ("done", "running")]
+    for m in retry:
+        m.frag_status, m.frag_error = "running", None
+        s.add(m)
+    s.commit()
+    for m in retry:
+        jobs.enqueue_viewer_file(m.id)
+    return building_detail(building, _models(s, building_id))
+
+
 def _remove_model_files(model_id: str) -> None:
     shutil.rmtree(config.model_files_dir(model_id), ignore_errors=True)
     try:

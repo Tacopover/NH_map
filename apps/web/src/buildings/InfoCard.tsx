@@ -23,7 +23,7 @@ const ADDRESS_NEAR = 30
 /** Card for the selected building: key facts and what to do next. */
 export function InfoCard({ building: b, onZoomIn, onPlace, onAddFiles, onRenamed, onClose }: Props) {
   const toast = useToast()
-  const detail = useBuildingDetail(b)
+  const [detail, setDetail] = useBuildingDetail(b)
   const [address, setAddress] = useState<{ key: string; value: NearestAddress | null }>()
   const [editing, setEditing] = useState<string>()
   // Show a new name as soon as it is saved, until the reloaded list has it too.
@@ -54,8 +54,18 @@ export function InfoCard({ building: b, onZoomIn, onPlace, onAddFiles, onRenamed
   const elements = done.reduce((n, m) => n + (m.elementCount ?? 0), 0)
   const areas = done.map((m) => m.grossFloorArea).filter((a): a is number => a != null)
   const area = areas.length ? Math.max(...areas) : null
+  const noViewerFile = models.filter((m) => m.viewerStatus === 'error')
+  const makingViewerFile = models.some((m) => m.viewerStatus === 'running')
   const processing = b.status === 'processing'
   const onMap = b.layers.some((l) => l.tilesetUrl)
+
+  async function retryViewerFiles() {
+    try {
+      setDetail(await api.retryViewerFiles(b.id))
+    } catch (e) {
+      toast(t.card.viewerRetryFailed((e as Error).message), 'error')
+    }
+  }
 
   async function rename() {
     const next = editing?.trim()
@@ -168,6 +178,15 @@ export function InfoCard({ building: b, onZoomIn, onPlace, onAddFiles, onRenamed
           <button className="secondary-button" disabled title={t.card.noViewer}>
             {t.card.openViewer}
           </button>
+        )}
+        {makingViewerFile && <p className="note">{t.card.viewerRunning}</p>}
+        {noViewerFile.length > 0 && (
+          <p className="note" role="status">
+            {t.card.viewerFailed(noViewerFile.map((m) => m.fileName).join(', '))} {noViewerFile.find((m) => m.viewerError)?.viewerError}{' '}
+            <button className="link-button" onClick={retryViewerFiles}>
+              {t.card.viewerRetry}
+            </button>
+          </p>
         )}
         <div className="button-row">
           <button className={p ? 'secondary-button' : 'primary-button'} onClick={onPlace} disabled={!onMap}>

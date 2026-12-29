@@ -28,4 +28,6 @@ Rooms (`IfcSpace`) are listed in the tree but not drawn, because as solid blocks
 
 ## "No viewer file"
 
-The conversion to `.frag` failed when the file was uploaded, usually because `npm install` was never run in `tools/frag`. Run it, then upload the file again.
+The conversion to `.frag` failed when the file was uploaded, usually because `npm install` was never run in `tools/frag`. The info card on the map says why. Fix that, then click **Try again** on the card; the file doesn't have to be uploaded again.
+
+`/api/health` shows `"viewerFiles": false`, and the API warns at start-up, when the converter isn't installed.

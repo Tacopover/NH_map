@@ -1,9 +1,12 @@
 """End-to-end API tests: upload -> background processing -> results."""
+import shutil
 import time
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect, text
 
+from app import config, db
 from app.main import app
 from tests.ifc_factory import make_ifc
 
@@ -115,6 +118,40 @@ def test_broken_ifc_reports_error(client, tmp_path):
     b = _wait(client, b["id"])
     assert b["status"] == "error"
     assert b["models"][0]["error"]
+
+
+def test_viewer_file_failure_is_explained_and_can_be_retried(client, tmp_path, monkeypatch):
+    # The converter without its packages, as when "npm install" was never run in tools/frag.
+    bare = tmp_path / "frag" / "ifc-to-frag.mjs"
+    bare.parent.mkdir()
+    shutil.copy(config.FRAG_CONVERTER, bare)
+    p = tmp_path / "a.ifc"
+    make_ifc(p)
+    b = client.post("/api/buildings", json={}).json()
+    with monkeypatch.context() as patch:
+        patch.setattr(config, "FRAG_CONVERTER", str(bare))
+        assert client.get("/api/health").json()["viewerFiles"] is False
+        _upload(client, b["id"], p)
+        m = _wait(client, b["id"])["models"][0]
+    assert (m["status"], m["viewerStatus"], m["fragUrl"]) == ("done", "error", None)
+    assert "npm install" in m["viewerError"]
+    assert m["tilesetUrl"]
+
+    m = client.post(f"/api/buildings/{b['id']}/viewer-files").json()["models"][0]
+    assert (m["status"], m["viewerError"]) == ("done", None) and m["tilesetUrl"]  # stays on the map
+    end = time.time() + 60
+    while m["viewerStatus"] == "running" and time.time() < end:
+        time.sleep(0.2)
+        m = client.get(f"/api/models/{m['id']}").json()
+    assert m["viewerStatus"] == "done"
+    assert client.get(m["fragUrl"]).status_code == 200
+
+
+def test_new_columns_are_added_to_an_existing_database(client):
+    with db.engine.begin() as con:
+        con.execute(text("ALTER TABLE ifcmodel DROP COLUMN frag_error"))
+    db.init_db()
+    assert "frag_error" in {c["name"] for c in inspect(db.engine).get_columns("ifcmodel")}
 
 
 def test_delete_building(client, tmp_path):

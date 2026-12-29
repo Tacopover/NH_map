@@ -24,7 +24,7 @@ type Tab = 'files' | 'properties'
 
 /** Right-hand panel while zoomed in on one building: its files and the clicked element. */
 export function InspectPanel({ building, selected, fileVisible, onFileVisible, seeThrough, onSeeThrough, onBack }: Props) {
-  const detail = useBuildingDetail(building)
+  const [detail] = useBuildingDetail(building)
   const [tab, setTab] = useState<Tab>('files')
   const [element, setElement] = useState<{ key: string; info?: ElementInfo; failed?: boolean }>()
   // Re-render after toggling a file (visibility lives in the map layer).

@@ -60,6 +60,9 @@ def model_json(m: IfcModel) -> dict:
         "offset": {"x": m.offset_x, "y": m.offset_y, "z": m.offset_z, "rotationDeg": m.offset_rotation_deg},
         "tilesetUrl": f"{url}/tileset.json" if done else None,
         "fragUrl": f"{url}/model.frag" if done and m.frag_status == "done" else None,
+        # running | done | error; null while the file itself is still being processed
+        "viewerStatus": (m.frag_status or "error") if done else None,
+        "viewerError": m.frag_error,
     }
 
 

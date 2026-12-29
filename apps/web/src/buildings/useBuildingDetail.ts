@@ -17,5 +17,18 @@ export function useBuildingDetail(summary: BuildingSummary | undefined) {
       cancelled = true
     }
   }, [id, signature])
-  return detail?.id === id ? detail : undefined
+  // Viewer files made again don't change the summary, so check until they are ready.
+  const waiting = detail?.id === id && !!detail?.models.some((m) => m.viewerStatus === 'running')
+  useEffect(() => {
+    if (!id || !waiting) return
+    let cancelled = false
+    const timer = setInterval(() => {
+      api.getBuilding(id).then((d) => !cancelled && setDetail(d), () => undefined)
+    }, 1500)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [id, waiting])
+  return [detail?.id === id ? detail : undefined, setDetail] as const
 }

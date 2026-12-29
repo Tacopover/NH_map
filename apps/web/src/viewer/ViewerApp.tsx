@@ -312,6 +312,6 @@ function FileStatus({ model, state }: { model: ModelInfo; state?: FileState }) {
   if (state === 'preparing') return <span className="chip">{t.viewer.preparing}</span>
   if (typeof state === 'number') return <span className="chip">{t.viewer.loadingFile(Math.round(state * 100))}</span>
   if (model.fragUrl) return null
-  const processing = model.status !== 'done' && model.status !== 'error'
-  return <span className={processing ? 'chip' : 'chip chip-error'}>{processing ? t.viewer.notReady : t.viewer.noFile}</span>
+  const processing = (model.status !== 'done' && model.status !== 'error') || model.viewerStatus === 'running'
+  return <span className={processing ? 'chip' : 'chip chip-error'} title={model.viewerError ?? undefined}>{processing ? t.viewer.notReady : t.viewer.noFile}</span>
 }

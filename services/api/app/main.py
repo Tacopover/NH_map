@@ -25,6 +25,8 @@ async def lifespan(_app: FastAPI):
         log.warning("NSGI grids missing: run python tools/data/fetch_proj_grids.py for exact NAP heights")
     if not HAVE_MESHOPT:
         log.warning("meshoptimizer not installed: model tiles are written uncompressed (larger downloads)")
+    if not config.viewer_converter_installed():
+        log.warning('Viewer files cannot be made: run "npm install" in the tools/frag folder')
     jobs.resume_pending()
     yield
 
@@ -39,7 +41,8 @@ app.include_router(geo.router)
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "grids": grids_available(), "compression": HAVE_MESHOPT}
+    return {"status": "ok", "grids": grids_available(), "compression": HAVE_MESHOPT,
+            "viewerFiles": config.viewer_converter_installed()}
 
 
 # Converted tilesets and viewer files, e.g. /files/models/<id>/tileset.json

@@ -10,6 +10,12 @@ FRAG_CONVERTER = os.environ.get("NH_FRAG_CONVERTER", os.path.join(ROOT, "tools",
 NODE = os.environ.get("NH_NODE", "node")
 MAX_UPLOAD_BYTES = int(os.environ.get("NH_MAX_UPLOAD_MB", "1024")) * 1024 * 1024
 
+
+def viewer_converter_installed() -> bool:
+    """Whether `npm install` was run for the converter that makes the viewer files."""
+    return os.path.isdir(os.path.join(os.path.dirname(FRAG_CONVERTER), "node_modules", "@thatopen", "fragments"))
+
+
 for d in (UPLOAD_DIR, FILES_DIR):
     os.makedirs(d, exist_ok=True)
 

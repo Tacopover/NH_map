@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -46,6 +47,9 @@ def resume_pending() -> None:
             s.add(model)
             s.commit()
             enqueue(model.id)
+        waiting = select(IfcModel.id).where(IfcModel.status == "done", IfcModel.frag_status == "running")
+        for model_id in s.exec(waiting).all():
+            enqueue_viewer_file(model_id)
 
 
 def _set_status(model_id: str, status: str, **fields) -> None:
@@ -154,14 +158,52 @@ def process_model(model_id: str) -> None:
     del meshes, ifc
 
     # 4. Fragments for the detail viewer (failure here does not fail the file)
-    frag_path = os.path.join(out_dir, "model.frag")
+    make_viewer_file(model_id, "viewer")
+
+
+def make_viewer_file(model_id: str, status: str) -> None:
+    """Convert the IFC to a .frag file. `status` is what the file itself keeps meanwhile."""
+    _set_status(model_id, status, frag_status="running", frag_error=None)
+    out_dir = config.model_files_dir(model_id)
+    os.makedirs(out_dir, exist_ok=True)
     try:
         subprocess.run(
-            [config.NODE, config.FRAG_CONVERTER, path, frag_path],
-            check=True, capture_output=True, text=True, timeout=60 * 30,
+            [config.NODE, config.FRAG_CONVERTER, config.upload_path(model_id), os.path.join(out_dir, "model.frag")],
+            check=True, capture_output=True, encoding="utf-8", errors="replace", timeout=60 * 30,
         )
-        _set_status(model_id, "viewer", frag_status="done")
     except (subprocess.SubprocessError, OSError) as exc:
-        stderr = getattr(exc, "stderr", "") or ""
-        log.warning("fragments conversion failed for %s: %s %s", model_id, exc, stderr[-2000:])
-        _set_status(model_id, "viewer", frag_status="error")
+        stderr = getattr(exc, "stderr", None) or ""
+        log.warning("viewer file for %s failed: %s\n%s", model_id, exc, stderr[-2000:])
+        _set_status(model_id, status, frag_status="error", frag_error=_viewer_error(exc, stderr))
+    else:
+        _set_status(model_id, status, frag_status="done")
+
+
+def _viewer_error(exc: Exception, stderr: str) -> str:
+    """What went wrong, in words that help the user fix it."""
+    if isinstance(exc, FileNotFoundError):
+        return "Node.js was not found. Install it, then restart the API."
+    if "ERR_MODULE_NOT_FOUND" in stderr:
+        return 'The viewer converter is not installed. Run "npm install" in the tools/frag folder.'
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return "The conversion took more than 30 minutes."
+    if "heap out of memory" in stderr:
+        return "The conversion ran out of memory."
+    # Node prints the reason as "SomeError: message", above the stack trace.
+    reason = next((line.strip() for line in stderr.splitlines() if re.match(r"\s*\w*Error\b.*: ", line)), None)
+    return (reason or str(exc))[:300]
+
+
+def enqueue_viewer_file(model_id: str) -> None:
+    """Make only the viewer file (again); the file stays on the map meanwhile."""
+    _executor.submit(_run_viewer_file, model_id)
+
+
+def _run_viewer_file(model_id: str) -> None:
+    try:
+        make_viewer_file(model_id, "done")
+    except LookupError:
+        log.info("model %s deleted during processing", model_id)
+    except Exception:  # noqa: BLE001 - never leave it "running"
+        log.error("viewer file for %s failed:\n%s", model_id, traceback.format_exc())
+        _set_status(model_id, "done", frag_status="error", frag_error="Unexpected error, see the API window.")
