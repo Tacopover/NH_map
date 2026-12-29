@@ -2,7 +2,7 @@
 
 A web platform that shows the province of Noord-Holland as a 3D map, with building models (one or more IFC files each) placed on it.
 
-Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell), Phase 2 (IFC upload and processing), Phase 3 (placement tool), Phase 4 (info card and inspect mode). See [docs/pipeline.md](docs/pipeline.md) for how IFC files are processed, [docs/placement.md](docs/placement.md) for placing them and [docs/interaction.md](docs/interaction.md) for finding and inspecting them. See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
+Status: proof of concept in progress. Done: Phase 0 (spikes), Phase 1 (base map and UI shell), Phase 2 (IFC upload and processing), Phase 3 (placement tool), Phase 4 (info card and inspect mode), Phase 5 (detail viewer). Next: the improvements in [docs/ux-review.md](docs/ux-review.md), then Phase 6 (performance with large models). See [docs/pipeline.md](docs/pipeline.md) for how IFC files are processed, [docs/placement.md](docs/placement.md) for placing them and [docs/interaction.md](docs/interaction.md) for finding and inspecting them. See [docs/poc-plan.md](docs/poc-plan.md) for the plan, [docs/spikes.md](docs/spikes.md) for what the first technical tests showed, and [docs/backlog.md](docs/backlog.md) for what comes after the POC.
 
 ## Layout
 
